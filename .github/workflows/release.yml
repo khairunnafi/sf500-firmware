@@ -49,3 +49,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: firmware-${{ github.ref_name }}.bin
+
+      - name: Publish to OTA distribution repo
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: notmohdsaif/sf500-firmware-releases
+          token: ${{ secrets.OTA_RELEASES_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          files: firmware-${{ github.ref_name }}.bin
