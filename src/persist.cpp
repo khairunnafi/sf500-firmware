@@ -11,7 +11,8 @@
 
 String configToJson(const LocalConfig& c)
 {
-  StaticJsonDocument<1024> d;
+  StaticJsonDocument<1536> d;   // bumped from 1024: deserializeJson copies every string into the
+                                // pool (const String& input), and wlExtraIds pushed the old size into NoMemory
   d["autoDosing"]     = c.autoDosing;
   d["ecTarget"]       = c.ecTarget;
   d["dosingTime"]     = c.dosingTime;
@@ -25,6 +26,8 @@ String configToJson(const LocalConfig& c)
   d["plugHost"]       = c.plugHost;
   d["ecSensorId"]     = c.ecSensorId;
   d["wlSensorId"]     = c.wlSensorId;
+  JsonArray wlEx = d.createNestedArray("wlExtraIds");
+  for (uint8_t i = 0; i < c.wlExtraCount; i++) wlEx.add(c.wlExtraIds[i]);
   d["ambSensorId"]    = c.ambSensorId;
   d["rainSensorId"]   = c.rainSensorId;
   d["metSensorId"]    = c.metSensorId;
@@ -42,7 +45,7 @@ String configToJson(const LocalConfig& c)
 
 bool configFromJson(const String& json, LocalConfig& c)
 {
-  StaticJsonDocument<1024> d;
+  StaticJsonDocument<1536> d;
   if (deserializeJson(d, json) != DeserializationError::Ok) return false;
   if (!d.containsKey("ecTarget") || !d.containsKey("dosingTime")) return false;
 
@@ -59,6 +62,16 @@ bool configFromJson(const String& json, LocalConfig& c)
   strlcpy(c.plugHost,  d["plugHost"]  | "", sizeof(c.plugHost));
   c.ecSensorId   = d["ecSensorId"]   | 0;
   c.wlSensorId   = d["wlSensorId"]   | 0;
+  c.wlExtraCount = 0;
+  if (d.containsKey("wlExtraIds"))
+  {
+    JsonArrayConst wlEx = d["wlExtraIds"];
+    for (JsonVariantConst v : wlEx)
+    {
+      if (c.wlExtraCount >= 2) break;
+      c.wlExtraIds[c.wlExtraCount++] = v.as<uint8_t>();
+    }
+  }
   c.ambSensorId  = d["ambSensorId"]  | 0;
   c.rainSensorId = d["rainSensorId"] | 0;
   c.metSensorId  = d["metSensorId"]  | 0;
@@ -104,6 +117,8 @@ void snapshotGlobalsToConfig(LocalConfig& c)
   strlcpy(c.plugHost,  plugHttpHost.c_str(),     sizeof(c.plugHost));
   c.ecSensorId   = ecSensorId;
   c.wlSensorId   = wlSensorId;
+  c.wlExtraCount = wlExtraCount;
+  for (uint8_t i = 0; i < wlExtraCount; i++) c.wlExtraIds[i] = wlExtraIds[i];
   c.ambSensorId  = ambSensorId;
   c.rainSensorId = rainSensorId;
   c.metSensorId  = metSensorId;
@@ -131,6 +146,8 @@ void applyConfigToGlobals(const LocalConfig& c)
   plugHttpHost       = c.plugHost;
   ecSensorId   = c.ecSensorId;
   wlSensorId   = c.wlSensorId;
+  wlExtraCount = c.wlExtraCount;
+  for (uint8_t i = 0; i < c.wlExtraCount; i++) wlExtraIds[i] = c.wlExtraIds[i];
   ambSensorId  = c.ambSensorId;
   rainSensorId = c.rainSensorId;
   metSensorId  = c.metSensorId;
@@ -162,6 +179,9 @@ bool persistConfig()
   cfgnvs.putString("plugHost",   c.plugHost);
   cfgnvs.putUChar("ecId",   c.ecSensorId);
   cfgnvs.putUChar("wlId",   c.wlSensorId);
+  cfgnvs.putUChar("wlExN",  c.wlExtraCount);
+  cfgnvs.putUChar("wlEx0",  c.wlExtraCount > 0 ? c.wlExtraIds[0] : 0);
+  cfgnvs.putUChar("wlEx1",  c.wlExtraCount > 1 ? c.wlExtraIds[1] : 0);
   cfgnvs.putUChar("ambId",  c.ambSensorId);
   cfgnvs.putUChar("rainId", c.rainSensorId);
   cfgnvs.putUChar("metId",  c.metSensorId);
@@ -197,6 +217,10 @@ bool loadConfigLocal()
     cfgnvs.getString("plugHost",  c.plugHost,  sizeof(c.plugHost));
     c.ecSensorId   = cfgnvs.getUChar("ecId",   0);
     c.wlSensorId   = cfgnvs.getUChar("wlId",   0);
+    c.wlExtraCount = cfgnvs.getUChar("wlExN",  0);
+    if (c.wlExtraCount > 2) c.wlExtraCount = 2;
+    c.wlExtraIds[0] = cfgnvs.getUChar("wlEx0", 0);
+    c.wlExtraIds[1] = cfgnvs.getUChar("wlEx1", 0);
     c.ambSensorId  = cfgnvs.getUChar("ambId",  0);
     c.rainSensorId = cfgnvs.getUChar("rainId", 0);
     c.metSensorId  = cfgnvs.getUChar("metId",  0);

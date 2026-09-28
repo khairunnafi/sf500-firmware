@@ -11,6 +11,15 @@
 #include "sdcard.h"   // sdHealth() / sdFreeBytesCached() for the data payload's sd block
 #include "journal.h"  // journalPendingBytes()
 
+// Extra water-level sensors that stop answering are backed off: ModbusMaster waits
+// its full 2s response timeout per dead ID, which on a 1s read cycle would starve
+// EC sampling, auto-dosing and relay timers. After a few consecutive misses an
+// extra is only retried every WL_EXTRA_RETRY_MS.
+static constexpr uint8_t       WL_EXTRA_MAX_FAILS = 3;
+static constexpr unsigned long WL_EXTRA_RETRY_MS  = 30000UL;
+static uint8_t       wlExtraFails[2]   = {0, 0};
+static unsigned long wlExtraNextTry[2] = {0, 0};
+
 // =====================================================
 // SENSOR INITIALISATION
 // =====================================================
@@ -58,26 +67,60 @@ void initSensors()
     LOGF("EC Sensor: not found (tried ID %d + scan %d–%d)\n",
          EC_SENSOR_DEFAULT, EC_SCAN_START, EC_SCAN_END);
 
-  // Scan for Water Level Sensor (IDs 13–15)
-  wlSensorFound = false;
-  for (uint8_t id = WL_SCAN_START; id <= WL_SCAN_END; id++)
-  {
+  // Scan for Water Level Sensors (IDs 13–15, up to 3 tanks) — the lowest ID
+  // found becomes the primary (dosing-tank) sensor, any further hits are extras.
+  // The whole range is always scanned so multiple tanks are all detected.
+  auto probeWl = [&](uint8_t id) -> bool {
     modbus.begin(id, Serial1);
     delay(50);
-
+    bool ok = false;
     if (modbus.readHoldingRegisters(4, 1) == modbus.ku8MBSuccess)
-    {
-      uint16_t raw = modbus.getResponseBuffer(0);
-      if (raw < 10000)
-      {
-        wlSensorId    = id;
-        wlSensorFound = true;
-        LOGF("Water Level: ID %d\n", id);
-        break;
-      }
-    }
+      ok = modbus.getResponseBuffer(0) < 10000;
     delay(30);
+    return ok;
+  };
+
+  constexpr uint8_t WL_SLOTS = WL_SCAN_END - WL_SCAN_START + 1;
+  bool wlHit[WL_SLOTS] = {};
+  int  wlHighest = -1;
+  for (uint8_t s = 0; s < WL_SLOTS; s++)
+  {
+    wlHit[s] = probeWl(WL_SCAN_START + s);
+    if (wlHit[s]) wlHighest = s;
   }
+  // The primary is elected as "lowest ID found", and it drives dosing, the min-level
+  // gate and the refill cutoff — so one transient Modbus miss on a LOWER ID than a
+  // sensor that did answer must not silently promote a different tank. Retry only
+  // those gaps (IDs above the highest hit are genuinely empty, so single-tank
+  // devices pay no extra time).
+  for (int s = 0; s < wlHighest; s++)
+  {
+    if (!wlHit[s] && probeWl(WL_SCAN_START + s))
+    {
+      wlHit[s] = true;
+      LOGF("Water Level: ID %d answered on retry\n", WL_SCAN_START + s);
+    }
+  }
+
+  wlSensorFound = false;
+  wlExtraCount  = 0;
+  for (uint8_t s = 0; s < WL_SLOTS; s++)
+  {
+    if (!wlHit[s]) continue;
+    const uint8_t id = WL_SCAN_START + s;
+    if (!wlSensorFound)
+    {
+      wlSensorId    = id;
+      wlSensorFound = true;
+      LOGF("Water Level: ID %d (primary)\n", id);
+    }
+    else if (wlExtraCount < 2)
+    {
+      wlExtraIds[wlExtraCount++] = id;
+      LOGF("Water Level: ID %d (extra)\n", id);
+    }
+  }
+  for (uint8_t i = 0; i < 2; i++) { sensors.wlExtraOk[i] = false; wlExtraFails[i] = 0; wlExtraNextTry[i] = 0; }
   if (!wlSensorFound)
     LOGF("Water Level: not found (scanned IDs %d–%d)\n", WL_SCAN_START, WL_SCAN_END);
 
@@ -155,7 +198,12 @@ void initSensors()
 
   String msg = "Sensor init: ";
   if (ecSensorFound)   msg += "EC(ID="   + String(ecSensorId)   + ") ";
-  if (wlSensorFound)   msg += "WL(ID="   + String(wlSensorId)   + ") ";
+  if (wlSensorFound)
+  {
+    msg += "WL(ID=" + String(wlSensorId);
+    for (uint8_t i = 0; i < wlExtraCount; i++) msg += "," + String(wlExtraIds[i]);
+    msg += ") ";
+  }
   if (ambSensorFound)  msg += "AMB(ID="  + String(ambSensorId)  + ") ";
   if (rainSensorFound) msg += "RAIN(ID=" + String(rainSensorId) + ") ";
   if (metSensorFound)  msg += "MET(ID="  + String(metSensorId)  + ")";
@@ -348,6 +396,30 @@ void readSensors()
       success    = true;
     }
     delay(50);
+
+    for (uint8_t i = 0; i < wlExtraCount; i++)
+    {
+      if (wlExtraFails[i] >= WL_EXTRA_MAX_FAILS && (long)(millis() - wlExtraNextTry[i]) < 0)
+      {
+        sensors.wlExtraOk[i] = false;   // backed off — don't block the loop on a dead sensor
+        continue;
+      }
+      modbus.begin(wlExtraIds[i], Serial1);
+      delay(10);
+      if (modbus.readHoldingRegisters(4, 1) == modbus.ku8MBSuccess)
+      {
+        sensors.wlExtra[i]   = modbus.getResponseBuffer(0);
+        sensors.wlExtraOk[i] = true;
+        wlExtraFails[i]      = 0;
+      }
+      else
+      {
+        sensors.wlExtraOk[i] = false;
+        if (wlExtraFails[i] < 255) wlExtraFails[i]++;
+        if (wlExtraFails[i] >= WL_EXTRA_MAX_FAILS) wlExtraNextTry[i] = millis() + WL_EXTRA_RETRY_MS;
+      }
+      delay(50);
+    }
   }
 
   // --- Ambient Sensor (direct or via LoRa transparent bridge) ---
@@ -454,7 +526,22 @@ void readSensors()
         doc["temp"] = sensors.temp;
       }
       if (wlSensorFound)
+      {
+        // `wl` stays the primary tank's scalar exactly as before, so a dashboard
+        // bundle that predates multi-tank support (cached PWAs update lazily) still
+        // parses every message. Devices with extra tanks additionally send `wls`,
+        // an object keyed by Modbus ID string covering every tank whose latest read
+        // succeeded — a tank that stops answering simply drops out of it.
         doc["wl"] = sensors.wl;
+        if (wlExtraCount > 0)
+        {
+          JsonObject wlsObj = doc.createNestedObject("wls");
+          wlsObj[String(wlSensorId)] = sensors.wl;
+          for (uint8_t i = 0; i < wlExtraCount; i++)
+            if (sensors.wlExtraOk[i])
+              wlsObj[String(wlExtraIds[i])] = sensors.wlExtra[i];
+        }
+      }
       if (ambSensorFound || metSensorFound)
       {
         JsonObject ambObj  = doc.createNestedObject("amb");
