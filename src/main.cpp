@@ -60,6 +60,8 @@ uint32_t rescanSeq = 0;
 
 uint8_t ecSensorId   = 0;
 uint8_t wlSensorId   = 0;
+uint8_t wlExtraIds[2] = {0, 0};
+uint8_t wlExtraCount  = 0;
 uint8_t ambSensorId  = 0;
 uint8_t rainSensorId = 0;
 uint8_t metSensorId  = 0;
@@ -461,6 +463,11 @@ static void bringOnline()
     esp_task_wdt_reset();
     uploadSensorConfig();
     fetchDeviceConfig();
+    // persistConfig() otherwise only runs when a cloud config value changes, so the
+    // sensor IDs found by this scan (incl. extra water-level tanks) would never reach
+    // the offline mirror on a device whose config is unchanged. Guarded by
+    // configLoaded() so a failed cloud fetch can't overwrite the mirror with defaults.
+    if (configLoaded()) persistConfig();
     startupTime = millis();
     LOGLN("Commands: R1ON/OFF, R2ON/OFF, ALLON/OFF, WIFIINFO, HELP\n");
   }
@@ -981,6 +988,7 @@ void loop()
       LOGLN("[Rescan] Running initSensors()");
       initSensors();
       uploadSensorConfig();
+      if (configLoaded()) persistConfig();   // keep the offline mirror's sensor set current
       rescanSeq++;
     }
     else

@@ -179,7 +179,7 @@ void uploadSensorConfig()
 
   String url = String(SUPABASE_URL) + "/rest/v1/device_management?device=eq." + deviceName;
 
-  StaticJsonDocument<1024> doc;   // bumped for up to 5 sensor entries (incl. weather station)
+  StaticJsonDocument<1536> doc;   // bumped for up to 7 sensor entries (incl. weather station + 2 extra WL tanks)
   JsonObject sensorObj = doc.createNestedObject("sensor");
 
   int idx = 1;
@@ -196,6 +196,14 @@ void uploadSensorConfig()
     String key = "sensor" + String(idx++);
     JsonObject s = sensorObj.createNestedObject(key);
     s["ID"]     = String(wlSensorId);
+    s["type"]   = "WL";
+    s["status"] = "online";
+  }
+  for (uint8_t i = 0; i < wlExtraCount; i++)
+  {
+    String key = "sensor" + String(idx++);
+    JsonObject s = sensorObj.createNestedObject(key);
+    s["ID"]     = String(wlExtraIds[i]);
     s["type"]   = "WL";
     s["status"] = "online";
   }
@@ -266,7 +274,7 @@ void uploadSensorReadings()
 
   String url = String(SUPABASE_URL) + "/rest/v1/sensor_metrics";
 
-  DynamicJsonDocument doc(3072);   // fits a full sensor set (incl. weather station) + a recorded_at per row
+  DynamicJsonDocument doc(3584);   // fits a full sensor set (incl. weather station + 2 extra WL tanks) + a recorded_at per row
   if (doc.capacity() == 0) { LOGLN("[UPLOAD] JSON alloc failed (low heap)"); return; }
   JsonArray arr = doc.to<JsonArray>();
 
@@ -296,6 +304,17 @@ void uploadSensorReadings()
     wl["device"]    = deviceName;
     wl["sensor_id"] = wlId;
     wl["value"]     = sensors.wl;
+  }
+  for (uint8_t i = 0; i < wlExtraCount; i++)
+  {
+    if (!sensors.wlExtraOk[i]) continue;   // never upload a stale or never-read value
+    char wlId[8];
+    sprintf(wlId, "wl_%02d", wlExtraIds[i]);
+
+    JsonObject wl = arr.createNestedObject();
+    wl["device"]    = deviceName;
+    wl["sensor_id"] = wlId;
+    wl["value"]     = sensors.wlExtra[i];
   }
 
   if (ambSensorFound || metSensorFound)

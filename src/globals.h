@@ -43,6 +43,8 @@ struct SensorData
   float ec        = 0.0f;
   float temp      = 0.0f;
   float wl        = 0.0f;
+  float wlExtra[2] = {0.0f, 0.0f}; // readings for any WL sensors beyond the primary (see wlExtraIds)
+  bool  wlExtraOk[2] = {false, false}; // true only if that extra's latest Modbus read succeeded — never publish/upload a stale or never-read value
   float ambHumid  = 0.0f; // shared by the old Ambient sensor and the new MET sensor's humidity
   float ambTemp   = 0.0f; // shared by the old Ambient sensor and the new MET sensor's temperature
   float ambLux    = 0.0f; // shared by the old Ambient sensor and the new MET sensor's lux
@@ -134,7 +136,9 @@ extern uint32_t rescanSeq; // increments each time a rescan actually completes �
 
 // Sensor state
 extern uint8_t    ecSensorId;
-extern uint8_t    wlSensorId;
+extern uint8_t    wlSensorId;    // primary (lowest-ID) WL sensor — the dosing/mixing tank, unchanged semantics
+extern uint8_t    wlExtraIds[2]; // any additional WL sensors found beyond the primary, ascending ID order
+extern uint8_t    wlExtraCount;
 extern uint8_t    ambSensorId;
 extern uint8_t    rainSensorId;
 extern int        lastRainResetDay; // local-day-of-month of last rain counter reset; -1 if never

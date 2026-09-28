@@ -28,6 +28,8 @@ struct LocalConfig {
   char     plugTopic[48];
   char     plugHost[40];
   uint8_t  ecSensorId, wlSensorId, ambSensorId, rainSensorId, metSensorId;
+  uint8_t  wlExtraIds[2];
+  uint8_t  wlExtraCount;
   bool     ecFound, wlFound, ambFound, rainFound, metFound;
   int      lastRainResetDay;
 };
