@@ -171,11 +171,11 @@
 #define MAX_SCHEDULES 100
 
 // Firmware version — must match GitHub release tag (without 'v' prefix)
-#define FIRMWARE_VERSION "1.2.9"
+#define FIRMWARE_VERSION "1.3.0"
 
 // GitHub OTA repository
 #define GITHUB_USER "notmohdsaif"
-#define GITHUB_REPO "sf500-ecm50a"
+#define GITHUB_REPO "sf500-firmware-releases"
 
 // OTA check interval
 #define OTA_CHECK_INTERVAL (6UL * 60UL * 60UL * 1000UL)
