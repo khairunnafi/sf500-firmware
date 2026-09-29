@@ -780,13 +780,28 @@ static void enterState(AutoDosingState next)
   autoStateEnteredAt = millis();
 }
 
+bool autoCycleActive()
+{
+  return autoDosing && (autoState == AUTO_PRE_MIX || autoState == AUTO_DOSING || autoState == AUTO_POST_MIX);
+}
+
 static void triggerAlarm(const String& reason, AutoDosingAlarmReason reasonCode)
 {
   LOGLNS("\n[Auto] ALARM: " + reason);
   // Do NOT set autoDosing = false here — the config fetch would re-enable it automatically.
   // Instead, block all activity via AUTO_ALARM state; user must toggle off→on to reset.
+  // R1 is the dosing pump: always safe to stop. R2 is only auto-dosing's while a
+  // mix phase is running; otherwise it may be a manual/scheduled run, leave it.
+  bool r2Auto = autoMixing && autoCycleActive();
   writeRelay(1, false);
-  writeRelay(2, false);
+  relayDurations[0] = 0;
+  relayTimers[0]    = 0;
+  if (r2Auto)
+  {
+    writeRelay(2, false);
+    relayDurations[1] = 0;
+    relayTimers[1]    = 0;
+  }
   lastAlarmReason = reasonCode;
   wlAtAlarmEntry   = sensors.wl; // baseline for the WL-jump auto-recovery check below
   enterState(AUTO_ALARM);
@@ -1099,6 +1114,7 @@ void checkAutoDosing()
       {
         relayDurations[0] = thisDoseTime;
         relayTimers[0]    = now;
+        relayTimerAuto[0] = true;
         writeRelay(1, true);
         enterState(AUTO_DOSING);
         LOGF("[Auto] DOSING: R1 ON for %ds\n", thisDoseTime);
@@ -1119,6 +1135,8 @@ void checkAutoDosing()
         relayTimers[0]    = now;
         relayDurations[1] = thisDoseTime + POST_MIX_DURATION / 1000;
         relayTimers[1]    = now;
+        relayTimerAuto[0] = true;
+        relayTimerAuto[1] = true;
         writeRelay(1, true);
         enterState(AUTO_DOSING);
         LOGF("[Auto] DOSING: R1+R2 ON for %ds\n", thisDoseTime);

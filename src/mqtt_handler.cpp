@@ -9,6 +9,7 @@
 #include "cloud.h"    // logDeviceActivity(), isoNow()
 #include "journal.h"  // journalAppend()
 #include "sdcard.h"   // sdMounted()
+#include "sensors.h"  // autoCycleActive()
 #include <HTTPClient.h>
 
 // =====================================================
@@ -179,10 +180,22 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
     if (val != 0 && val != 1)
       continue;
 
+    // A running dosing cycle owns R1, and R2 when the mixing pump is on. Refuse
+    // manual ON so it can't overwrite the cycle's timers; OFF still goes through
+    // (stopping a pump is always safe).
+    if (val == 1 && autoCycleActive() && (i == 0 || autoMixing))
+    {
+      char msg[64];
+      snprintf(msg, sizeof(msg), "Manual R%d ON ignored: auto-dosing cycle running", i + 1);
+      logDeviceActivity("relay", msg);
+      continue;
+    }
+
     if (val == 1 && duration > 0)
     {
       relayDurations[i] = duration;
       relayTimers[i]    = millis();
+      relayTimerAuto[i] = false;
       writeRelay(i + 1, true);
       LOGF("R%d timed for %ds\n", i + 1, duration);
     }
@@ -228,81 +241,65 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
 // PUBLISH RELAY STATUS
 // =====================================================
 
+// "2026-09-29T14:03:37+08:00" for an epoch (the firmware clock is UTC+8).
+static void isoLocal(time_t t, char *out, size_t len)
+{
+  struct tm ti;
+  localtime_r(&t, &ti);
+  snprintf(out, len, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
+           ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
+           ti.tm_hour, ti.tm_min, ti.tm_sec);
+}
+
+// For each running timer: etN = when it ends, stN = when it started (so a
+// dashboard opened mid-timer can show true progress). "et" = the latest end,
+// kept for older dashboard bundles.
 void publishRelayStatus(const char* r3Reason)
 {
   if (!mqttClient.connected())
     return;
 
-  StaticJsonDocument<384> doc;
+  StaticJsonDocument<512> doc;
   doc["r1"] = relayStates[0] ? 1 : 0;
   doc["r2"] = relayStates[1] ? 1 : 0;
   doc["r3"] = r3State ? 1 : 0;
   if (r3Reason != nullptr)
     doc["r3_reason"] = r3Reason;
 
-  unsigned long now = millis();
+  unsigned long now   = millis();
+  time_t        epoch = time(nullptr);
   unsigned long maxRemaining = 0;
-  const char* etKeys[] = { "et1", "et2" };
+  char ts[30];
 
-  for (int i = 0; i < 2; i++)
+  auto addTimer = [&](unsigned long startedAt, unsigned int durationS, const char *etKey, const char *stKey)
   {
-    if (relayDurations[i] > 0 && relayTimers[i] > 0)
-    {
-      unsigned long elapsed   = now - relayTimers[i];
-      unsigned long total     = relayDurations[i] * 1000UL;
-      if (elapsed < total)
-      {
-        unsigned long remaining = total - elapsed;
-        if (remaining > maxRemaining)
-          maxRemaining = remaining;
+    if (durationS == 0 || startedAt == 0)
+      return;
+    unsigned long elapsed = now - startedAt;
+    unsigned long total   = durationS * 1000UL;
+    if (elapsed >= total)
+      return;
+    unsigned long remaining = total - elapsed;
+    if (remaining > maxRemaining)
+      maxRemaining = remaining;
+    // Round the end up: truncating made dashboards show up to 1 s too little.
+    isoLocal(epoch + (time_t)((remaining + 999) / 1000), ts, sizeof(ts));
+    doc[etKey] = ts;   // char[] is copied into the document
+    isoLocal(epoch - (time_t)(elapsed / 1000), ts, sizeof(ts));
+    doc[stKey] = ts;
+  };
 
-        time_t endTime = time(nullptr) + (time_t)(remaining / 1000);
-        struct tm ti;
-        localtime_r(&endTime, &ti);
-        char ts[30];
-        sprintf(ts, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
-                ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
-                ti.tm_hour, ti.tm_min, ti.tm_sec);
-        doc[etKeys[i]] = ts;
-      }
-    }
-  }
+  addTimer(relayTimers[0], relayDurations[0], "et1", "st1");
+  addTimer(relayTimers[1], relayDurations[1], "et2", "st2");
+  addTimer(r3Timer, r3Duration, "et3", "st3");
 
-  if (r3Duration > 0 && r3Timer > 0)
-  {
-    unsigned long elapsed = now - r3Timer;
-    unsigned long total   = r3Duration * 1000UL;
-    if (elapsed < total)
-    {
-      unsigned long remaining = total - elapsed;
-      if (remaining > maxRemaining)
-        maxRemaining = remaining;
-
-      time_t endTime = time(nullptr) + (time_t)(remaining / 1000);
-      struct tm ti;
-      localtime_r(&endTime, &ti);
-      char ts[30];
-      sprintf(ts, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
-              ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
-              ti.tm_hour, ti.tm_min, ti.tm_sec);
-      doc["et3"] = ts;
-    }
-  }
-
-  // Keep legacy "et" (max remaining) for backward compat
   if (maxRemaining > 0)
   {
-    time_t endTime = time(nullptr) + (time_t)(maxRemaining / 1000);
-    struct tm ti;
-    localtime_r(&endTime, &ti);
-    char ts[30];
-    sprintf(ts, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
-            ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
-            ti.tm_hour, ti.tm_min, ti.tm_sec);
+    isoLocal(epoch + (time_t)((maxRemaining + 999) / 1000), ts, sizeof(ts));
     doc["et"] = ts;
   }
 
-  char buf[384];
+  char buf[512];
   serializeJson(doc, buf);
   mqttClient.publish(topicRelayStatus.c_str(), buf, true);
 }
