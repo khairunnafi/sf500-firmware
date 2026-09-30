@@ -610,6 +610,9 @@ void fetchDeviceConfig()
       bool wasInCycle = autoCycleActive();
       autoDosing = newVal;
       autoState = AUTO_IDLE; // state machine resets on any toggle
+      // checkAutoDosing() stops running once auto-dosing is off, so write a held
+      // dose row here rather than leaving it until the next time it's enabled.
+      if (!autoDosing) flushPendingDoseLog("not checked, auto-dosing turned off");
       LOGLN(autoDosing ? "\n[CONFIG] Auto-Dosing ON" : "\n[CONFIG] Auto-Dosing OFF");
 
       if (!autoDosing && wasInCycle)
@@ -667,13 +670,25 @@ void fetchDeviceConfig()
 
   if (!dev["smart_dosing"].isNull())
   {
+    // Only a change seen by an earlier fetch is an operator toggle — the first fetch after
+    // boot also "changes" smartDosing from its false default (no config mirror loaded yet).
+    static bool smartSeen = false;
     bool newVal = dev["smart_dosing"];
     if (newVal != smartDosing)
     {
       smartDosing = newVal;
       LOGLN(smartDosing ? "[CONFIG] Smart Dosing ON" : "[CONFIG] Smart Dosing OFF");
+      // OFF->ON is the operator's "recalibrate" (Project-SF500/docs/smart-dosing.md, outside
+      // this repo) — documented there but never implemented before v1.3.3. The stored rate
+      // stays for the headroom cap and deferred doses; a fresh calibration overwrites it.
+      if (smartDosing && smartSeen)
+      {
+        markSmartUncalibrated();
+        LOGLN("[Smart] Toggled on — recalibrating");
+      }
       changed = true;
     }
+    smartSeen = true;
   }
 
   if (!dev["min_wl_dosing"].isNull())

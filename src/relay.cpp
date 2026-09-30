@@ -18,6 +18,9 @@
 // RELAY WRITE — sets GPIO, logs to Supabase, publishes MQTT
 // =====================================================
 
+unsigned long relayOnAtMs[2]  = {0, 0};
+unsigned long relayOffAtMs[2] = {0, 0};
+
 void writeRelay(uint8_t num, bool state)
 {
   if (num < 1 || num > 2)
@@ -25,6 +28,8 @@ void writeRelay(uint8_t num, bool state)
 
   uint8_t pin = (num == 1) ? RELAY1_PIN : RELAY2_PIN;
   digitalWrite(pin, state ? HIGH : LOW);
+  if (state != relayStates[num - 1])
+    (state ? relayOnAtMs : relayOffAtMs)[num - 1] = millis();
   relayStates[num - 1] = state;
   if (state)
     relayPausedMs[num - 1] = 0;   // switched on by anything: no longer paused

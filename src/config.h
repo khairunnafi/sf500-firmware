@@ -131,6 +131,9 @@
 #define SMART_CAL_MAX_RETRIES 5      // max consecutive calibration failures before alarm
 #define SMART_RATE_MAX 0.02f         // P5 upper bound on ec_rate (mS/cm/s) — used as conservative floor
                                      // in headroom cap so a stale underestimated rate cannot bypass the cap
+#define SMART_RATE_MIN 0.0003f       // P5 lower bound on ec_rate (mS/cm/s)
+#define SMART_CAL_MIN_RISE 0.04f     // a calibration needs at least this rise to be trusted (0.02 rises gave ~2x rate errors)
+#define CAL_WATER_QUIET_MS (15UL * 60UL * 1000UL) // no calibration from a cycle that started within this long of water being added (tank still mixing)
 
 // EC Automation — timing (milliseconds)
 #define INITIAL_WAIT 60000UL
@@ -171,7 +174,7 @@
 #define MAX_SCHEDULES 100
 
 // Firmware version — must match GitHub release tag (without 'v' prefix)
-#define FIRMWARE_VERSION "1.3.2"
+#define FIRMWARE_VERSION "1.3.3"
 
 // GitHub OTA repository
 #define GITHUB_USER "notmohdsaif"
