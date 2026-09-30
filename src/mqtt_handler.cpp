@@ -121,7 +121,6 @@ static void handlePauseResume(JsonDocument &doc)
       writePlugRelay(false);
     }
     LOGF("R%d paused, %lus left\n", i + 1, relayPausedMs[i] / 1000);
-    publishRelayStatus();
     return;
   }
 
@@ -150,7 +149,12 @@ static void handlePauseResume(JsonDocument &doc)
     {
       relayPausedMs[2] = 0;
       logDeviceActivity("plug", "Refill blocked: water level already at 95%");
-      publishRelayStatus();
+      return;
+    }
+    if (plugMode == "fertigate" && ecSensorFound && fabs(sensors.ec - ecTarget) > FERTIGATE_EC_TOLERANCE)
+    {
+      relayPausedMs[2] = 0;
+      logDeviceActivity("plug", "Fertigate blocked: EC out of range");
       return;
     }
     r3Duration = secs;
@@ -262,6 +266,7 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
   if (doc.containsKey("pause") || doc.containsKey("resume"))
   {
     handlePauseResume(doc);
+    publishRelayStatus();   // always answer, even when nothing changed
     return;
   }
 
@@ -287,6 +292,7 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
       char msg[64];
       snprintf(msg, sizeof(msg), "Manual R%d ON ignored: auto-dosing cycle running", i + 1);
       logDeviceActivity("relay", msg);
+      publishRelayStatus();   // answer the sender with the unchanged state
       continue;
     }
 
