@@ -951,6 +951,7 @@ void loop()
     wifiPrefs.clear();
     wifiPrefs.end();
     LOGLN("[WiFi] Credentials forgotten, restarting...");
+    flushPendingDoseLog("not checked, device restarted");
     delay(500);
     ESP.restart();
   }
@@ -1049,7 +1050,9 @@ void loop()
     lastPlugHttpPoll = now;
   }
 
-  if (now - lastOTACheck >= OTA_CHECK_INTERVAL)
+  // Not during a dose's pump phase: the download blocks loop() for tens of seconds, and
+  // checkRelayTimers() couldn't turn R1 off on time. Waits (minutes at most), not skipped.
+  if (now - lastOTACheck >= OTA_CHECK_INTERVAL && !autoCycleActive())
   {
     checkForOTAUpdate();
     lastOTACheck = now;

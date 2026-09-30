@@ -9,6 +9,7 @@
 #include <esp_ota_ops.h>
 #include "cloud.h"
 #include "logger.h"
+#include "sensors.h"   // flushPendingDoseLog() — the update reboots the device
 
 // Parse the first 3 dot-separated integers of a version string into out[3].
 // Missing / non-numeric components read as 0. "1.2.6" -> {1,2,6}, "v1.3" -> {1,3,0}.
@@ -135,6 +136,10 @@ void checkForOTAUpdate()
   LOGLNS("[OTA] Updating to v" + latestTag);
 
   String logMsg = "OTA update: v" FIRMWARE_VERSION " -> v" + latestTag;
+  // A held dose row would die with the reboot httpUpdate does on success. Written before
+  // the download (not after) to leave the proven reboot path untouched — if the download
+  // then fails, that one row just says "not checked" although the check would have run.
+  flushPendingDoseLog("not checked, OTA update");
   logDeviceActivity("system", logMsg.c_str());
 
   // --- Step 4: Download and flash ---

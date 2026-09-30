@@ -20,6 +20,8 @@ static constexpr unsigned long WL_EXTRA_RETRY_MS  = 30000UL;
 static uint8_t       wlExtraFails[2]   = {0, 0};
 static unsigned long wlExtraNextTry[2] = {0, 0};
 
+static void trackWaterIn(unsigned long now); // auto-dosing section; fed from readSensors()
+
 // =====================================================
 // SENSOR INITIALISATION
 // =====================================================
@@ -220,22 +222,22 @@ void initSensors()
 void loadSmartCalibration()
 {
   wifiPrefs.begin("smartdose", true);
+  // The rate is loaded even when "calibrated" was cleared (markSmartUncalibrated()): an
+  // untrusted rate still feeds the headroom cap and deferred doses, it just isn't used
+  // for full smart doses until a fresh calibration is accepted.
   uint8_t cal = wifiPrefs.getUChar("calibrated", 0);
-  if (cal)
-  {
-    ecRiseRate = wifiPrefs.getFloat("ec_rate", 0.0f);
-    wlDropRate = wifiPrefs.getFloat("wl_rate", 0.0f);
-    wlAtCal    = wifiPrefs.getFloat("wl_at_cal", 0.0f);
-
-    // P5: reject physically implausible rates (valid range: 0.0003 – 0.02 mS/cm/s)
-    if (ecRiseRate < 0.0003f || ecRiseRate > 0.02f)
-    {
-      LOGF("[Smart] ec_rate %.5f out of bounds — discarding calibration\n", ecRiseRate);
-      ecRiseRate = 0.0f;
-    }
-    smartCalibrated = (ecRiseRate > 0.0f);
-  }
+  ecRiseRate = wifiPrefs.getFloat("ec_rate", 0.0f);
+  wlDropRate = wifiPrefs.getFloat("wl_rate", 0.0f);
+  wlAtCal    = wifiPrefs.getFloat("wl_at_cal", 0.0f);
   wifiPrefs.end();
+
+  // P5: reject physically implausible rates (same bounds a new calibration must pass)
+  if (ecRiseRate != 0.0f && (ecRiseRate < SMART_RATE_MIN || ecRiseRate > SMART_RATE_MAX))
+  {
+    LOGF("[Smart] ec_rate %.5f out of bounds — discarding calibration\n", ecRiseRate);
+    ecRiseRate = 0.0f;
+  }
+  smartCalibrated = cal && ecRiseRate > 0.0f;
 
   if (smartCalibrated)
   {
@@ -254,7 +256,18 @@ void saveSmartCalibration()
   wifiPrefs.putUChar("calibrated", 1);
   wifiPrefs.putFloat("ec_rate", ecRiseRate);
   wifiPrefs.putFloat("wl_rate", wlDropRate);
-  wifiPrefs.putFloat("wl_at_cal", wlBeforeCal);  // P10: persist WL at calibration time
+  wifiPrefs.putFloat("wl_at_cal", wlAtCal);  // P10: persist WL at calibration time
+  wifiPrefs.end();
+}
+
+// Stops trusting the stored rate (operator toggle, or a >30% prediction miss) — in NVS
+// too, otherwise the next boot would load it back as calibrated.
+void markSmartUncalibrated()
+{
+  smartCalibrated  = false;
+  computedDoseTime = 0;
+  wifiPrefs.begin("smartdose", false);
+  wifiPrefs.putUChar("calibrated", 0);
   wifiPrefs.end();
 }
 
@@ -513,6 +526,8 @@ void readSensors()
   if (success)
     sensors.hasData = true;
 
+  trackWaterIn(millis()); // every read, auto-dosing on or off — see trackWaterIn()
+
   // --- Publish via MQTT (always publish if connected; sensor fields only when available) ---
   if (mqttClient.connected())
   {
@@ -759,6 +774,59 @@ static bool refillActiveDuringDose = false;
 // catches a manual top-up even on a plug site). See config.h for the threshold and its rationale.
 static float wlAtCycleStart  = 0.0f;
 static float wlAtAlarmEntry  = 0.0f;
+static unsigned long cycleStartMs = 0; // millis() when the current dose cycle was triggered
+
+// Last time water was seen coming into the tank: R3 on in refill mode (fertigate/custom
+// drive R3 for other things), or the WL rising WL_JUMP_THRESHOLD_MM above its running
+// minimum (manual top-up, no plug needed). A tank that was just topped up is still
+// stratified for minutes, so a calibration measured then records mixing, not the dose
+// (seen on 1078bc: rates 3-10x too high after a refill). Called from readSensors() so it
+// also sees a top-up done while auto-dosing is off. Boot counts as "water may have just
+// been added" — a top-up before the reboot is invisible, so the first CAL_WATER_QUIET_MS
+// after boot never calibrates.
+static unsigned long lastWaterInMs = 0;
+static const unsigned long WATER_IN_MAX_AGE_MS = 24UL * 60UL * 60UL * 1000UL;
+
+static void trackWaterIn(unsigned long now)
+{
+  static bool    started   = false;
+  static float   wlRiseRef = -1.0f;     // running minimum WL since the last detected rise
+  static float   wlHist[3] = {0, 0, 0}; // last 3 WL reads — median rejects a single glitch
+  static uint8_t wlIdx = 0, wlCount = 0;
+
+  if (!started || (r3State && plugMode == "refill"))
+    lastWaterInMs = now;
+  started = true;
+  // Keep the age bounded so unsigned millis() differences never wrap (a device with no
+  // WL sensor and no refill plug would otherwise only ever have its boot time here).
+  if (now - lastWaterInMs > WATER_IN_MAX_AGE_MS)
+    lastWaterInMs = now - WATER_IN_MAX_AGE_MS;
+
+  // Mixing (R2) ripples the surface — ultrasonic WL can read low for a few seconds, which
+  // would drag the running minimum down and fake a "rise" once it settles.
+  if (!wlSensorFound || sensors.wl <= 0.0f || relayStates[1]) return;
+  wlHist[wlIdx] = sensors.wl;
+  wlIdx = (wlIdx + 1) % 3;
+  if (wlCount < 3) wlCount++;
+  if (wlCount < 3) return;
+  float a = wlHist[0], b = wlHist[1], c = wlHist[2];
+  float wlMed = max(min(a, b), min(max(a, b), c));
+
+  if (wlRiseRef < 0.0f || wlMed < wlRiseRef)
+    wlRiseRef = wlMed;
+  else if (wlMed - wlRiseRef >= WL_JUMP_THRESHOLD_MM)
+  {
+    lastWaterInMs = now;
+    wlRiseRef     = wlMed;
+  }
+}
+
+// True if water came in at or after (since - CAL_WATER_QUIET_MS). Unsigned elapsed-time
+// comparison: valid because lastWaterInMs is kept within WATER_IN_MAX_AGE_MS of now.
+static bool waterAddedSince(unsigned long since, unsigned long now)
+{
+  return (now - lastWaterInMs) <= (now - since) + CAL_WATER_QUIET_MS;
+}
 
 // EC at the start of the current consecutive-ineffective-dose streak. A dose landing just
 // under DOSE_RESPONSE_THRESHOLD doesn't necessarily mean the pump has stopped working — near
@@ -780,6 +848,48 @@ static void enterState(AutoDosingState next)
   autoStateEnteredAt = millis();
 }
 
+// The per-dose activity row is built when the pump stops but only written once the
+// response check resolves (~2-3 min later, after settling), so the dose and its
+// measured result share ONE row instead of adding a second one to activity_log.
+// ponytail: RAM only — a reboot inside that window loses the row; persist if ever seen.
+static String pendingDoseLog;
+
+void flushPendingDoseLog(const char* suffix)
+{
+  if (pendingDoseLog.length() == 0) return;
+  String msg = pendingDoseLog;
+  pendingDoseLog = "";
+  if (suffix && *suffix) msg += String(" | ") + suffix;
+  logDeviceActivity("dosing", msg.c_str());
+}
+
+static void holdDoseLog(const String& msg)
+{
+  flushPendingDoseLog(nullptr); // never drop an older held row
+  pendingDoseLog = msg;
+}
+
+// Seconds R1 was really ON for the dose that just ended, from writeRelay()'s edge
+// timestamps — includes any loop-jitter overrun a blocking HTTPS call caused, which
+// the planned activeDoseTime doesn't. 0 if the edges don't describe one ON->OFF run.
+static float         lastDoseOnSecs = 0.0f;
+static unsigned long doseCmdMs      = 0; // millis() just before this dose's writeRelay(1, true)
+
+static void startDosePump()
+{
+  doseCmdMs = millis();
+  writeRelay(1, true);
+}
+
+static float measureDoseOnSecs()
+{
+  // The ON edge must be this dose's own: if R1 was already on (e.g. a manual indefinite
+  // ON) writeRelay(1, true) records no edge and relayOnAtMs is some older start time.
+  if (relayStates[0] || (long)(relayOnAtMs[0] - doseCmdMs) < 0) return 0.0f;
+  long ms = (long)(relayOffAtMs[0] - relayOnAtMs[0]);
+  return ms > 0 ? ms / 1000.0f : 0.0f;
+}
+
 bool autoCycleActive()
 {
   return autoDosing && (autoState == AUTO_PRE_MIX || autoState == AUTO_DOSING || autoState == AUTO_POST_MIX);
@@ -788,6 +898,7 @@ bool autoCycleActive()
 static void triggerAlarm(const String& reason, AutoDosingAlarmReason reasonCode)
 {
   LOGLNS("\n[Auto] ALARM: " + reason);
+  flushPendingDoseLog(nullptr); // the dose row belongs before its alarm row
   // Do NOT set autoDosing = false here — the config fetch would re-enable it automatically.
   // Instead, block all activity via AUTO_ALARM state; user must toggle off→on to reset.
   // R1 is the dosing pump: always safe to stop. R2 is only auto-dosing's while a
@@ -918,6 +1029,7 @@ void checkAutoDosing()
   {
     // -------------------------------------------------
     case AUTO_IDLE:
+      flushPendingDoseLog("not checked, cycle reset"); // e.g. EC target changed mid-cycle
       ecReadingCount = 0;
       ecReadingIndex = 0;
       consecutiveIneffectiveDoses = 0;
@@ -1040,15 +1152,15 @@ void checkAutoDosing()
       preDoseEC = ecAverage;
       refillActiveDuringDose = r3State; // start this cycle's window fresh
       wlAtCycleStart = sensors.wl;      // baseline for this cycle's WL-jump check
+      cycleStartMs   = now;
 
       // Determine dose duration
       unsigned int thisDoseTime = dosingTime;
-      if (smartDosing && !smartCalibrated)
+      bool calibrate = smartDosing && !smartCalibrated;
+      if (calibrate)
       {
         // P7: scale calibration dose with dosingTime so large tanks get enough coverage
         actualCalDuration = max((unsigned int)SMART_CAL_DURATION, dosingTime);
-        smartCalPhase     = true;
-        wlBeforeCal       = sensors.wl;
 
         // P11B: cap calibration dose to 70% of available EC headroom when a prior rate exists.
         // Prevents re-calibration from overshooting when EC is already near target.
@@ -1059,7 +1171,7 @@ void checkAutoDosing()
         {
           float headroom      = (ecTarget + EC_CEILING_MARGIN) - preDoseEC;
           float effectiveRate = ecRiseRate *
-                                (wlAtCal > 0.0f ? wlAtCal / wlBeforeCal : 1.0f);
+                                ((wlAtCal > 0.0f && sensors.wl > 0.0f) ? wlAtCal / sensors.wl : 1.0f);
           float conservativeRate = max(effectiveRate, SMART_RATE_MAX);
           if (headroom > 0.0f)
           {
@@ -1069,14 +1181,46 @@ void checkAutoDosing()
             LOGF("[Smart] Headroom cap: %.2f mS/cm headroom rate=%.5f -> safe cal %ds\n",
                  headroom, conservativeRate, actualCalDuration);
           }
-        }
 
-        thisDoseTime = actualCalDuration;
+          // Defer recalibration when the capped dose can't produce a trustworthy rise at
+          // the stored rate (near target the cap is ~14 s; slow tanks rise < 0.04 in that,
+          // which SMART_CAL_MIN_RISE would reject every cycle). Dose from the stored rate
+          // instead (below), and calibrate on a later, larger deficit — e.g. after a refill.
+          // Same for a tank that was just topped up: the result would be rejected as
+          // "water added recently", so don't spend this cycle's deficit on it.
+          float expectedRise = actualCalDuration * effectiveRate;
+          if (expectedRise < SMART_CAL_MIN_RISE)
+          {
+            calibrate = false;
+            LOGF("[Smart] Recalibration deferred: capped cal %ds would rise ~%.3f < %.2f\n",
+                 actualCalDuration, expectedRise, SMART_CAL_MIN_RISE);
+          }
+          else if (waterAddedSince(now, now))
+          {
+            calibrate = false;
+            LOGLN("[Smart] Recalibration deferred: water added recently");
+          }
+        }
+      }
+
+      // Always assigned (not only set): a calibration cycle cut short (refill-skipped check,
+      // IDLE reset, alarm) must not leave smartCalPhase true for the next, non-cal dose.
+      smartCalPhase = calibrate;
+      if (smartDosing)
+        wlBeforeCal = sensors.wl; // WL this dose's rate would be calibrated at (cal or deferred)
+      if (calibrate)
+      {
+        computedDoseTime = 0; // PRE_MIX prefers computedDoseTime — must not pick up a stale one
+        thisDoseTime     = actualCalDuration;
         LOGF("[Smart] Calibration dose: %ds (WL=%.0f)\n", actualCalDuration, wlBeforeCal);
       }
-      else if (smartDosing && smartCalibrated && ecRiseRate > 0.0f)
+      else if (smartDosing && ecRiseRate > 0.0f)
       {
+        // Calibrated, or recalibration deferred (above). A deferred dose runs on a rate that
+        // isn't currently trusted, so it aims 30% short — a rate up to ~1.4x too low still
+        // can't overshoot, and the next cycle tops up the rest.
         float deficit = ecTarget - ecAverage;
+        if (!smartCalibrated) deficit *= 0.7f;
         float computed = deficit / ecRiseRate;
         thisDoseTime  = (unsigned int)constrain((int)roundf(computed), SMART_MIN_DOSE, SMART_MAX_DOSE);
 
@@ -1115,7 +1259,7 @@ void checkAutoDosing()
         relayDurations[0] = thisDoseTime;
         relayTimers[0]    = now;
         relayTimerAuto[0] = true;
-        writeRelay(1, true);
+        startDosePump();
         enterState(AUTO_DOSING);
         LOGF("[Auto] DOSING: R1 ON for %ds\n", thisDoseTime);
       }
@@ -1137,7 +1281,7 @@ void checkAutoDosing()
         relayTimers[1]    = now;
         relayTimerAuto[0] = true;
         relayTimerAuto[1] = true;
-        writeRelay(1, true);
+        startDosePump();
         enterState(AUTO_DOSING);
         LOGF("[Auto] DOSING: R1+R2 ON for %ds\n", thisDoseTime);
       }
@@ -1160,6 +1304,7 @@ void checkAutoDosing()
           relayTimers[1]    = 0;
         }
         actualDoseElapsed = (unsigned int)((now - autoStateEnteredAt) / 1000UL);
+        lastDoseOnSecs    = measureDoseOnSecs();
         lastDoseAborted   = true;
         doseEndTime       = now;
         lastDoseTimestamp = time(nullptr);
@@ -1174,10 +1319,11 @@ void checkAutoDosing()
              sensors.ec, ecTarget + DOSE_ABORT_MARGIN);
         {
           String wlPart = wlSensorFound ? (", WL " + String((int)sensors.wl) + "mm") : "";
-          logDeviceActivity("dosing", ("Dose aborted: " + String(actualDoseElapsed) + "s"
-                            + " | EC " + String(sensors.ec, 2) + " > " + String(ecTarget + DOSE_ABORT_MARGIN, 2) + " ceiling"
-                            + wlPart
-                            + " (#" + String(dosesToday) + ")").c_str());
+          holdDoseLog("Dose aborted: " + String(actualDoseElapsed) + "s"
+                      + " (on " + String(lastDoseOnSecs, 1) + "s)"
+                      + " | EC " + String(sensors.ec, 2) + " > " + String(ecTarget + DOSE_ABORT_MARGIN, 2) + " ceiling"
+                      + wlPart
+                      + " (#" + String(dosesToday) + ")");
         }
         enterState(AUTO_COOLDOWN);
         break;
@@ -1200,32 +1346,37 @@ void checkAutoDosing()
         }
         dosesToday++;
         actualDoseElapsed = activeDoseTime;
+        lastDoseOnSecs    = measureDoseOnSecs();
         lastDoseAborted   = false;
 
-        LOGF("[Auto] Dose complete. doses_today=%d\n", dosesToday);
+        LOGF("[Auto] Dose complete. doses_today=%d on=%.1fs\n", dosesToday, lastDoseOnSecs);
         {
+          // Keep the "Auto-dose:" prefix — the DB trigger handle_auto_dosing_alarm()
+          // matches 'Auto-dose:%' to normalise the auto-dosing alarm.
           String wlPart  = wlSensorFound ? (", WL " + String((int)sensors.wl) + "mm") : "";
           String doseNum = " (#" + String(dosesToday) + ")";
+          String secs    = String(activeDoseTime) + "s (on " + String(lastDoseOnSecs, 1) + "s)";
           String doseMsg;
           if (smartDosing && smartCalPhase)
           {
-            doseMsg = "Smart-dose calibration: " + String(activeDoseTime) + "s"
+            doseMsg = "Smart-dose calibration: " + secs
                     + " | EC " + String(preDoseEC, 2) + " mS/cm"
                     + wlPart + doseNum;
           }
-          else if (smartDosing && smartCalibrated && computedDoseTime > 0)
+          else if (smartDosing && computedDoseTime > 0)
           {
-            doseMsg = "Smart-dose executed: " + String(activeDoseTime) + "s"
+            doseMsg = String(smartCalibrated ? "Smart-dose executed: "
+                                             : "Smart-dose (recal deferred): ") + secs
                     + " | EC " + String(preDoseEC, 2) + " -> " + String(ecTarget, 1) + " target"
                     + wlPart + doseNum;
           }
           else
           {
-            doseMsg = "Auto-dose: " + String(activeDoseTime) + "s"
+            doseMsg = "Auto-dose: " + secs
                     + " | EC " + String(preDoseEC, 2) + " -> " + String(ecTarget, 1) + " target"
                     + wlPart + doseNum;
           }
-          logDeviceActivity("dosing", doseMsg.c_str());
+          holdDoseLog(doseMsg);
         }
 
         if (autoMixing)
@@ -1295,13 +1446,14 @@ void checkAutoDosing()
         if (refillActiveDuringDose || wlJumpDuringDose)
         {
           LOGLN("[Auto] Timed-out response check skipped — refill active during dose cycle");
-          logDeviceActivity("dosing",
-            "Stabilising timed out, response check skipped — refill active during cycle");
+          flushPendingDoseLog("stabilising timed out, not checked (refill during cycle)");
         }
         else if (smartCalPhase)
         {
           calRetryCount++;
           LOGF("[Smart] Calibration had no EC data — retry %d/%d\n", calRetryCount, SMART_CAL_MAX_RETRIES);
+          flushPendingDoseLog(("stabilising timed out, no EC data (calibration retry " +
+                               String(calRetryCount) + "/" + String(SMART_CAL_MAX_RETRIES) + ")").c_str());
           if (calRetryCount >= SMART_CAL_MAX_RETRIES)
           {
             triggerAlarm("Smart calibration failed after " + String(calRetryCount) +
@@ -1309,7 +1461,6 @@ void checkAutoDosing()
             return;
           }
           smartCalPhase = false;
-          logDeviceActivity("dosing", "Stabilising timed out during smart-cal — no EC data, retrying");
         }
         else
         {
@@ -1319,9 +1470,8 @@ void checkAutoDosing()
           totalIneffectiveDoses++;
           LOGF("[Auto] Ineffective dose (no EC data) #%d (total %d)\n",
                consecutiveIneffectiveDoses, totalIneffectiveDoses);
-          logDeviceActivity("dosing", ("Stabilising timed out — no EC data to confirm dose #" +
-                            String(dosesToday) + " (" + String(consecutiveIneffectiveDoses) +
-                            " consecutive)").c_str());
+          flushPendingDoseLog(("stabilising timed out, no EC data to confirm (" +
+                               String(consecutiveIneffectiveDoses) + " consecutive)").c_str());
 
           if (totalIneffectiveDoses >= MAX_TOTAL_INEFFECTIVE_DOSES)
           {
@@ -1366,7 +1516,7 @@ void checkAutoDosing()
         {
           LOGF("[Auto] Response check skipped — refill active during dose cycle (R3=%d, WL jump=%d)\n",
                refillActiveDuringDose, wlJumpDuringDose);
-          logDeviceActivity("dosing", "Dose response check skipped — refill active during cycle");
+          flushPendingDoseLog(("rise " + String(ecRise, 3) + ", not checked (refill during cycle)").c_str());
           enterState(AUTO_SAMPLING);
           LOGLN("[Auto] Back to SAMPLING");
           break;
@@ -1375,17 +1525,86 @@ void checkAutoDosing()
         // P8: save before the block clears it — needed to guard ineffective dose counter below
         bool wasCalPhase = smartCalPhase;
 
-        // Smart dosing calibration / accuracy check
-        if (smartCalPhase)
+        // Predicted rise for a completed (not aborted) computed smart dose — used by the
+        // accuracy check below and recorded in the dose row. Skip on aborted doses: actual
+        // dose time < planned time guarantees a false error, which would invalidate good
+        // calibration data.
+        //
+        // P11A: WL-normalise the prediction before comparing.
+        // computedDoseTime was extended by the WL correction factor (wl/wlAtCal), so
+        // multiplying by ecRiseRate (calibrated at wlAtCal) double-inflates the prediction.
+        // Dividing back by the same factor gives the true expected rise.
+        // Uses the measured on-time (same basis as calibration), so a loop overrun that ran
+        // the pump longer than planned isn't mistaken for a >30% rate error.
+        float predicted = 0.0f;
+        if (!smartCalPhase && !lastDoseAborted && smartDosing && smartCalibrated && computedDoseTime > 0)
         {
-          if (ecRise >= DOSE_RESPONSE_THRESHOLD)
+          float wlNorm   = (wlAtCal > 0.0f && sensors.wl > 0.0f) ? wlAtCal / sensors.wl : 1.0f;
+          float doseSecs = lastDoseOnSecs >= 1.0f ? lastDoseOnSecs : (float)computedDoseTime;
+          predicted      = ecRiseRate * doseSecs * wlNorm;
+        }
+
+        // Calibration acceptance. A rise below DOSE_RESPONSE_THRESHOLD is a real failure
+        // (pump/concentrate problem) and counts toward the alarm, as before. The rejections
+        // below are only "inconclusive": the pump evidently works, the measurement just
+        // can't be trusted — so nothing is stored, the retry count isn't touched, and the
+        // next cycle calibrates again. Never makes a dose bigger.
+        //
+        // P9: rate over the time the pump really ran, measured from the relay edges. The
+        // planned actualCalDuration understated the rate whenever the cal dose was aborted
+        // early (e.g. planned 14s, stopped at 9s -> rate 35% low -> every later smart dose
+        // ~1.5x too long). Planned duration is only a fallback if no edge was seen.
+        //
+        // A deferred dose (stored-rate dose while uncalibrated, see SAMPLING) is also a
+        // calibration candidate: its on-time and rise are measured just the same, and from
+        // ~0.10 below target it aims for a ~0.07 rise, above SMART_CAL_MIN_RISE. That is how
+        // a slow tank that can never pass a capped cal dose still recalibrates — and how a
+        // stored rate that is too low (what deferral selects for) gets corrected.
+        static unsigned int calInconclusive = 0; // consecutive rejected candidates, shown in the row
+        bool deferredDose = !smartCalPhase && smartDosing && !smartCalibrated && computedDoseTime > 0;
+        bool calCandidate = smartCalPhase || deferredDose;
+        float planned     = smartCalPhase ? (float)actualCalDuration : (float)computedDoseTime;
+        float calSecs     = lastDoseOnSecs >= 1.0f ? lastDoseOnSecs : planned;
+        float calRate     = ecRise / calSecs;
+        const char* calReject = nullptr;
+        if (calCandidate && ecRise >= DOSE_RESPONSE_THRESHOLD)
+        {
+          if (ecRise < SMART_CAL_MIN_RISE)
+            calReject = "rise too small to calibrate";
+          else if (waterAddedSince(cycleStartMs, now))
+            calReject = "water added recently";
+          else if (calRate < SMART_RATE_MIN || calRate > SMART_RATE_MAX)
+            calReject = "rate out of range";
+        }
+        bool calAccepted = calCandidate && ecRise >= DOSE_RESPONSE_THRESHOLD && !calReject;
+        if (calReject) calInconclusive++;
+        if (calAccepted) calInconclusive = 0;
+
+        // Write this dose's row now, with its measured result, before any calibration or
+        // alarm row this check may produce.
+        {
+          String result = "rise " + String(ecRise, 3);
+          if (predicted > 0.0f) result += ", pred " + String(predicted, 3);
+          if (calReject)        result += String(", calibration inconclusive (") + calReject +
+                                          ", #" + String(calInconclusive) + ")";
+          flushPendingDoseLog(result.c_str());
+        }
+
+        // Smart dosing calibration / accuracy check
+        if (calCandidate)
+        {
+          if (calReject)
           {
-            // P9: use actual calibration dose duration, not the compile-time constant
-            ecRiseRate = ecRise / (float)actualCalDuration;
+            LOGF("[Smart] Calibration inconclusive #%u: %s (rise=%.3f rate=%.5f) — keeping old rate\n",
+                 calInconclusive, calReject, ecRise, calRate);
+          }
+          else if (calAccepted)
+          {
+            ecRiseRate = calRate;
             if (wlSensorFound)
             {
               float wlDrop = wlBeforeCal - sensors.wl;
-              if (wlDrop > 0.0f) wlDropRate = wlDrop / (float)actualCalDuration;
+              if (wlDrop > 0.0f) wlDropRate = wlDrop / calSecs;
             }
             wlAtCal         = wlBeforeCal;  // P10: update in-memory value immediately
             saveSmartCalibration();
@@ -1398,9 +1617,10 @@ void checkAutoDosing()
                      ecRiseRate, ecRise);
             logDeviceActivity("dosing", calMsg);
           }
-          else
+          else if (smartCalPhase)
           {
             // P8: track calibration retries separately — high WL produces low rise, not a pump fault
+            // (a deferred dose with no rise is a production dose: counted as ineffective below)
             calRetryCount++;
             LOGF("[Smart] Calibration had no EC rise — retry %d/%d\n",
                  calRetryCount, SMART_CAL_MAX_RETRIES);
@@ -1413,28 +1633,14 @@ void checkAutoDosing()
           }
           smartCalPhase = false;
         }
-        else if (!lastDoseAborted && smartDosing && smartCalibrated && computedDoseTime > 0)
+        else if (predicted > 0.0f)
         {
-          // Skip accuracy check on aborted doses — actual dose time < planned time guarantees
-          // false error, which would invalidate good calibration data.
-          //
-          // P11A: WL-normalise the prediction before comparing.
-          // computedDoseTime was extended by the WL correction factor (wl/wlAtCal), so
-          // multiplying by ecRiseRate (calibrated at wlAtCal) double-inflates the prediction.
-          // Dividing back by the same factor gives the true expected rise.
-          float wlNorm    = (wlAtCal > 0.0f && sensors.wl > 0.0f)
-                            ? wlAtCal / sensors.wl : 1.0f;
-          float predicted = ecRiseRate * (float)computedDoseTime * wlNorm;
-          if (predicted > 0.0f)
+          float error = fabsf(ecRise - predicted) / predicted;
+          if (error > SMART_ERROR_THRESHOLD)
           {
-            float error = fabsf(ecRise - predicted) / predicted;
-            if (error > SMART_ERROR_THRESHOLD)
-            {
-              LOGF("[Smart] Prediction error %.0f%% (pred=%.3f act=%.3f) — re-calibrating\n",
-                   error * 100.0f, predicted, ecRise);
-              smartCalibrated  = false;
-              computedDoseTime = 0;
-            }
+            LOGF("[Smart] Prediction error %.0f%% (pred=%.3f act=%.3f) — re-calibrating\n",
+                 error * 100.0f, predicted, ecRise);
+            markSmartUncalibrated();
           }
         }
         lastDoseAborted = false;
