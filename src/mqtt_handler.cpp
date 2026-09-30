@@ -72,6 +72,94 @@ void reconnectMQTT()
 // CALLBACK — handles relay update messages
 // =====================================================
 
+// "r1"/"r2"/"r3" -> 0/1/2, anything else -> -1
+static int relayIndex(const char *key)
+{
+  if (!key) return -1;
+  if (strcmp(key, "r1") == 0) return 0;
+  if (strcmp(key, "r2") == 0) return 1;
+  if (strcmp(key, "r3") == 0) return 2;
+  return -1;
+}
+
+// The device has no hardware pause: pausing switches the relay off and keeps the
+// time left in relayPausedMs; resuming starts a new timer for that time.
+static void handlePauseResume(JsonDocument &doc)
+{
+  bool pause = doc.containsKey("pause");
+  int  i     = relayIndex(doc[pause ? "pause" : "resume"].as<const char *>());
+  if (i < 0)
+    return;
+  if (i == 2 && (!tasmotaPlugEnabled || tasmotaPlugTopic.length() == 0))
+    return;
+
+  unsigned long now = millis();
+
+  if (pause)
+  {
+    unsigned int  dur   = (i < 2) ? relayDurations[i] : r3Duration;
+    unsigned long start = (i < 2) ? relayTimers[i] : r3Timer;
+    if (dur == 0 || start == 0)
+      return;                               // no running timer to pause
+    if (i < 2 && relayTimerAuto[i])
+      return;                               // auto-dosing's own timer
+    unsigned long total = dur * 1000UL, elapsed = now - start;
+    if (elapsed >= total)
+      return;
+
+    relayPausedMs[i] = total - elapsed;     // set first: the OFF write publishes status
+    if (i < 2)
+    {
+      relayDurations[i] = 0;
+      relayTimers[i]    = 0;
+      writeRelay(i + 1, false);
+    }
+    else
+    {
+      r3Duration = 0;
+      r3Timer    = 0;
+      writePlugRelay(false);
+    }
+    LOGF("R%d paused, %lus left\n", i + 1, relayPausedMs[i] / 1000);
+    publishRelayStatus();
+    return;
+  }
+
+  unsigned long left = relayPausedMs[i];
+  if (left == 0)
+    return;
+  unsigned int secs = (unsigned int)((left + 999) / 1000);
+
+  if (i < 2)
+  {
+    if (autoCycleActive() && (i == 0 || autoMixing))
+    {
+      char msg[64];
+      snprintf(msg, sizeof(msg), "Resume R%d ignored: auto-dosing cycle running", i + 1);
+      logDeviceActivity("relay", msg);
+      return;
+    }
+    relayDurations[i] = secs;
+    relayTimers[i]    = now;
+    relayTimerAuto[i] = false;
+    writeRelay(i + 1, true);                // clears relayPausedMs[i]
+  }
+  else
+  {
+    if (plugMode == "refill" && wlSensorFound && refillCutoffMm > 0.0f && sensors.wl >= refillCutoffMm)
+    {
+      relayPausedMs[2] = 0;
+      logDeviceActivity("plug", "Refill blocked: water level already at 95%");
+      publishRelayStatus();
+      return;
+    }
+    r3Duration = secs;
+    r3Timer    = now;
+    writePlugRelay(true);                   // clears relayPausedMs[2]
+  }
+  LOGF("R%d resumed for %us\n", i + 1, secs);
+}
+
 void mqttCallback(char *topic, byte *payload, unsigned int length)
 {
   String topicStr = String(topic);
@@ -168,6 +256,15 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
   if (deserializeJson(doc, msg) != DeserializationError::Ok)
     return;
 
+  // Pause / resume (v1.3.2+). Dashboards also send the plain rN (and t) field in
+  // the same message so older firmware still switches the relay off/on; here the
+  // pause/resume key wins and the rest of the message is ignored.
+  if (doc.containsKey("pause") || doc.containsKey("resume"))
+  {
+    handlePauseResume(doc);
+    return;
+  }
+
   unsigned int duration = doc.containsKey("t") ? doc["t"].as<unsigned int>() : 0;
 
   const char *keys[] = {"r1", "r2"};
@@ -179,6 +276,8 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
     int val = doc[keys[i]];
     if (val != 0 && val != 1)
       continue;
+    if (val == 0)
+      relayPausedMs[i] = 0;   // Stop on a paused relay ends the pause
 
     // A running dosing cycle owns R1, and R2 when the mixing pump is on. Refuse
     // manual ON so it can't overwrite the cycle's timers; OFF still goes through
@@ -212,6 +311,8 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
     int val = doc["r3"];
     if (val == 0 || val == 1)
     {
+      if (val == 0)
+        relayPausedMs[2] = 0;   // Stop on a paused plug ends the pause
       if (val == 1 && plugMode == "refill" && wlSensorFound && refillCutoffMm > 0.0f && sensors.wl >= refillCutoffMm)
       {
         logDeviceActivity("plug", "Refill blocked: water level already at 95%");
@@ -292,6 +393,13 @@ void publishRelayStatus(const char* r3Reason)
   addTimer(relayTimers[0], relayDurations[0], "et1", "st1");
   addTimer(relayTimers[1], relayDurations[1], "et2", "st2");
   addTimer(r3Timer, r3Duration, "et3", "st3");
+
+  // prN = seconds left on a paused timer, so every dashboard (and a reload)
+  // shows the pause, not just the tab that pressed it.
+  const char *prKeys[] = { "pr1", "pr2", "pr3" };
+  for (int i = 0; i < 3; i++)
+    if (relayPausedMs[i] > 0)
+      doc[prKeys[i]] = (relayPausedMs[i] + 999) / 1000;
 
   if (maxRemaining > 0)
   {
@@ -524,6 +632,9 @@ void pollPlugHttpState()
 
 void writePlugRelay(bool state)
 {
+  if (state)
+    relayPausedMs[2] = 0;   // switched on by anything: no longer paused
+
   if (plugUseHttp)
   {
     plugHttpCommand(state); // owns r3State / logging / publishRelayStatus on success

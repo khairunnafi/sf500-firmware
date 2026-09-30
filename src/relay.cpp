@@ -26,6 +26,8 @@ void writeRelay(uint8_t num, bool state)
   uint8_t pin = (num == 1) ? RELAY1_PIN : RELAY2_PIN;
   digitalWrite(pin, state ? HIGH : LOW);
   relayStates[num - 1] = state;
+  if (state)
+    relayPausedMs[num - 1] = 0;   // switched on by anything: no longer paused
 
   const char *label = (num == 1) ? " (Dosing)" : " (Mixing)";
   LOGF("R%d%s -> %s\n", num, label, state ? "ON" : "OFF");
