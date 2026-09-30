@@ -77,6 +77,8 @@ SensorData sensors;
 bool relayStates[2] = {false, false};
 unsigned long relayTimers[2] = {0, 0};
 unsigned int relayDurations[2] = {0, 0};
+bool relayTimerAuto[2] = {false, false};
+unsigned long relayPausedMs[3] = {0, 0, 0};
 
 String        tasmotaPlugTopic   = "";
 bool          tasmotaPlugEnabled = false;

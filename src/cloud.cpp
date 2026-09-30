@@ -6,6 +6,7 @@
 #include "cloud.h"
 #include "logger.h"
 #include "relay.h"
+#include "sensors.h"    // autoCycleActive()
 #include "mqtt_handler.h"
 #include "cellular.h"   // cellularSupabaseRequest() — cellular-fallback transport
 #include "persist.h"    // persistConfig() / persistSchedules() — local mirror for offline cold-start
@@ -605,17 +606,20 @@ void fetchDeviceConfig()
     bool newVal = dev["auto_dosing"];
     if (newVal != autoDosing)
     {
+      // Captured before the reset below: was a pump phase running?
+      bool wasInCycle = autoCycleActive();
       autoDosing = newVal;
       autoState = AUTO_IDLE; // state machine resets on any toggle
       LOGLN(autoDosing ? "\n[CONFIG] Auto-Dosing ON" : "\n[CONFIG] Auto-Dosing OFF");
 
-      if (!autoDosing)
+      if (!autoDosing && wasInCycle)
       {
-        // Force relays OFF if auto-dosing was disabled mid-cycle.
+        // Force the cycle's relays OFF if auto-dosing was disabled mid-cycle.
         // PRE_MIX and POST_MIX run R2 without a relay timer, so checkRelayTimers() alone
-        // won't turn it off — we must clear it here explicitly.
+        // won't turn it off — we must clear it here explicitly. Relays the cycle
+        // wasn't driving (a manual R2 with the mixing pump off) keep running.
         if (relayStates[0]) { writeRelay(1, false); relayDurations[0] = relayTimers[0] = 0; }
-        if (relayStates[1]) { writeRelay(2, false); relayDurations[1] = relayTimers[1] = 0; }
+        if (autoMixing && relayStates[1]) { writeRelay(2, false); relayDurations[1] = relayTimers[1] = 0; }
       }
 
       changed = true;

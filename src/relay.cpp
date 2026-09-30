@@ -11,6 +11,7 @@
 #include "globals.h"         // cellularCapable
 #include "journal.h"         // journalAppend()
 #include "sdcard.h"          // sdMounted()
+#include "sensors.h"         // autoCycleActive()
 #include <HTTPClient.h>
 
 // =====================================================
@@ -25,6 +26,8 @@ void writeRelay(uint8_t num, bool state)
   uint8_t pin = (num == 1) ? RELAY1_PIN : RELAY2_PIN;
   digitalWrite(pin, state ? HIGH : LOW);
   relayStates[num - 1] = state;
+  if (state)
+    relayPausedMs[num - 1] = 0;   // switched on by anything: no longer paused
 
   const char *label = (num == 1) ? " (Dosing)" : " (Mixing)";
   LOGF("R%d%s -> %s\n", num, label, state ? "ON" : "OFF");
@@ -94,10 +97,21 @@ void checkRelayTimers()
 
     if (elapsed >= total)
     {
+      bool wasAuto = relayTimerAuto[i];
       relayDurations[i] = 0;
       relayTimers[i]    = 0;
+      relayTimerAuto[i] = false;
       writeRelay(i + 1, false);
       LOGF("R%d timer expired\n", i + 1);
+      // One row per finished manual/scheduled timer, written by the device so it
+      // exists exactly once whether zero or several dashboards are open.
+      // Auto-dosing's own timers are logged by the dosing state machine instead.
+      if (!wasAuto)
+      {
+        char msg[48];
+        snprintf(msg, sizeof(msg), "Relay %d turned OFF (timer complete)", i + 1);
+        logDeviceActivity("relay", msg);
+      }
     }
   }
 
@@ -120,6 +134,7 @@ void checkRelayTimers()
       r3Timer    = 0;
       writePlugRelay(false);
       LOGLN("R3 timer expired");
+      logDeviceActivity("plug", "Plug turned OFF (timer complete)");
     }
   }
 }
@@ -211,12 +226,22 @@ void checkSchedules()
     if (relayDurations[idx] > 0)
       continue;  // relay already running, skip
 
+    // Don't take over a relay the running dosing cycle is driving (PRE_MIX runs
+    // R2 with no timer, so the check above alone doesn't catch it).
+    if (autoCycleActive() && (idx == 0 || autoMixing))
+    {
+      lastTriggeredTime[i] = (unsigned long)marker;
+      logDeviceActivity("schedule", (String("Skipped \"") + sch.name + "\": auto-dosing cycle running on R" + sch.relayNum).c_str());
+      continue;
+    }
+
     LOGLNS("\n[SCHEDULE] " + sch.name);
     LOGF("  R%d ON for %ds\n", sch.relayNum, sch.duration);
 
     lastTriggeredTime[i]  = (unsigned long)marker;
     relayDurations[idx]   = sch.duration;
     relayTimers[idx]      = millis();
+    relayTimerAuto[idx]   = false;
     writeRelay(sch.relayNum, true);
     logDeviceActivity("schedule", (String("Schedule \"") + sch.name + "\": R" + sch.relayNum + " ON for " + sch.duration + "s").c_str());
   }

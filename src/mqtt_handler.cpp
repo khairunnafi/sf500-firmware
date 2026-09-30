@@ -9,6 +9,7 @@
 #include "cloud.h"    // logDeviceActivity(), isoNow()
 #include "journal.h"  // journalAppend()
 #include "sdcard.h"   // sdMounted()
+#include "sensors.h"  // autoCycleActive()
 #include <HTTPClient.h>
 
 // =====================================================
@@ -70,6 +71,98 @@ void reconnectMQTT()
 // =====================================================
 // CALLBACK — handles relay update messages
 // =====================================================
+
+// "r1"/"r2"/"r3" -> 0/1/2, anything else -> -1
+static int relayIndex(const char *key)
+{
+  if (!key) return -1;
+  if (strcmp(key, "r1") == 0) return 0;
+  if (strcmp(key, "r2") == 0) return 1;
+  if (strcmp(key, "r3") == 0) return 2;
+  return -1;
+}
+
+// The device has no hardware pause: pausing switches the relay off and keeps the
+// time left in relayPausedMs; resuming starts a new timer for that time.
+static void handlePauseResume(JsonDocument &doc)
+{
+  bool pause = doc.containsKey("pause");
+  int  i     = relayIndex(doc[pause ? "pause" : "resume"].as<const char *>());
+  if (i < 0)
+    return;
+  if (i == 2 && (!tasmotaPlugEnabled || tasmotaPlugTopic.length() == 0))
+    return;
+
+  unsigned long now = millis();
+
+  if (pause)
+  {
+    unsigned int  dur   = (i < 2) ? relayDurations[i] : r3Duration;
+    unsigned long start = (i < 2) ? relayTimers[i] : r3Timer;
+    if (dur == 0 || start == 0)
+      return;                               // no running timer to pause
+    if (i < 2 && relayTimerAuto[i])
+      return;                               // auto-dosing's own timer
+    unsigned long total = dur * 1000UL, elapsed = now - start;
+    if (elapsed >= total)
+      return;
+
+    relayPausedMs[i] = total - elapsed;     // set first: the OFF write publishes status
+    if (i < 2)
+    {
+      relayDurations[i] = 0;
+      relayTimers[i]    = 0;
+      writeRelay(i + 1, false);
+    }
+    else
+    {
+      r3Duration = 0;
+      r3Timer    = 0;
+      writePlugRelay(false);
+    }
+    LOGF("R%d paused, %lus left\n", i + 1, relayPausedMs[i] / 1000);
+    return;
+  }
+
+  unsigned long left = relayPausedMs[i];
+  if (left == 0)
+    return;
+  unsigned int secs = (unsigned int)((left + 999) / 1000);
+
+  if (i < 2)
+  {
+    if (autoCycleActive() && (i == 0 || autoMixing))
+    {
+      char msg[64];
+      snprintf(msg, sizeof(msg), "Resume R%d ignored: auto-dosing cycle running", i + 1);
+      logDeviceActivity("relay", msg);
+      return;
+    }
+    relayDurations[i] = secs;
+    relayTimers[i]    = now;
+    relayTimerAuto[i] = false;
+    writeRelay(i + 1, true);                // clears relayPausedMs[i]
+  }
+  else
+  {
+    if (plugMode == "refill" && wlSensorFound && refillCutoffMm > 0.0f && sensors.wl >= refillCutoffMm)
+    {
+      relayPausedMs[2] = 0;
+      logDeviceActivity("plug", "Refill blocked: water level already at 95%");
+      return;
+    }
+    if (plugMode == "fertigate" && ecSensorFound && fabs(sensors.ec - ecTarget) > FERTIGATE_EC_TOLERANCE)
+    {
+      relayPausedMs[2] = 0;
+      logDeviceActivity("plug", "Fertigate blocked: EC out of range");
+      return;
+    }
+    r3Duration = secs;
+    r3Timer    = now;
+    writePlugRelay(true);                   // clears relayPausedMs[2]
+  }
+  LOGF("R%d resumed for %us\n", i + 1, secs);
+}
 
 void mqttCallback(char *topic, byte *payload, unsigned int length)
 {
@@ -167,6 +260,16 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
   if (deserializeJson(doc, msg) != DeserializationError::Ok)
     return;
 
+  // Pause / resume (v1.3.2+). Dashboards also send the plain rN (and t) field in
+  // the same message so older firmware still switches the relay off/on; here the
+  // pause/resume key wins and the rest of the message is ignored.
+  if (doc.containsKey("pause") || doc.containsKey("resume"))
+  {
+    handlePauseResume(doc);
+    publishRelayStatus();   // always answer, even when nothing changed
+    return;
+  }
+
   unsigned int duration = doc.containsKey("t") ? doc["t"].as<unsigned int>() : 0;
 
   const char *keys[] = {"r1", "r2"};
@@ -178,11 +281,26 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
     int val = doc[keys[i]];
     if (val != 0 && val != 1)
       continue;
+    if (val == 0)
+      relayPausedMs[i] = 0;   // Stop on a paused relay ends the pause
+
+    // A running dosing cycle owns R1, and R2 when the mixing pump is on. Refuse
+    // manual ON so it can't overwrite the cycle's timers; OFF still goes through
+    // (stopping a pump is always safe).
+    if (val == 1 && autoCycleActive() && (i == 0 || autoMixing))
+    {
+      char msg[64];
+      snprintf(msg, sizeof(msg), "Manual R%d ON ignored: auto-dosing cycle running", i + 1);
+      logDeviceActivity("relay", msg);
+      publishRelayStatus();   // answer the sender with the unchanged state
+      continue;
+    }
 
     if (val == 1 && duration > 0)
     {
       relayDurations[i] = duration;
       relayTimers[i]    = millis();
+      relayTimerAuto[i] = false;
       writeRelay(i + 1, true);
       LOGF("R%d timed for %ds\n", i + 1, duration);
     }
@@ -199,6 +317,8 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
     int val = doc["r3"];
     if (val == 0 || val == 1)
     {
+      if (val == 0)
+        relayPausedMs[2] = 0;   // Stop on a paused plug ends the pause
       if (val == 1 && plugMode == "refill" && wlSensorFound && refillCutoffMm > 0.0f && sensors.wl >= refillCutoffMm)
       {
         logDeviceActivity("plug", "Refill blocked: water level already at 95%");
@@ -228,81 +348,72 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
 // PUBLISH RELAY STATUS
 // =====================================================
 
+// "2026-09-29T14:03:37+08:00" for an epoch (the firmware clock is UTC+8).
+static void isoLocal(time_t t, char *out, size_t len)
+{
+  struct tm ti;
+  localtime_r(&t, &ti);
+  snprintf(out, len, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
+           ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
+           ti.tm_hour, ti.tm_min, ti.tm_sec);
+}
+
+// For each running timer: etN = when it ends, stN = when it started (so a
+// dashboard opened mid-timer can show true progress). "et" = the latest end,
+// kept for older dashboard bundles.
 void publishRelayStatus(const char* r3Reason)
 {
   if (!mqttClient.connected())
     return;
 
-  StaticJsonDocument<384> doc;
+  StaticJsonDocument<512> doc;
   doc["r1"] = relayStates[0] ? 1 : 0;
   doc["r2"] = relayStates[1] ? 1 : 0;
   doc["r3"] = r3State ? 1 : 0;
   if (r3Reason != nullptr)
     doc["r3_reason"] = r3Reason;
 
-  unsigned long now = millis();
+  unsigned long now   = millis();
+  time_t        epoch = time(nullptr);
   unsigned long maxRemaining = 0;
-  const char* etKeys[] = { "et1", "et2" };
+  char ts[30];
 
-  for (int i = 0; i < 2; i++)
+  auto addTimer = [&](unsigned long startedAt, unsigned int durationS, const char *etKey, const char *stKey)
   {
-    if (relayDurations[i] > 0 && relayTimers[i] > 0)
-    {
-      unsigned long elapsed   = now - relayTimers[i];
-      unsigned long total     = relayDurations[i] * 1000UL;
-      if (elapsed < total)
-      {
-        unsigned long remaining = total - elapsed;
-        if (remaining > maxRemaining)
-          maxRemaining = remaining;
+    if (durationS == 0 || startedAt == 0)
+      return;
+    unsigned long elapsed = now - startedAt;
+    unsigned long total   = durationS * 1000UL;
+    if (elapsed >= total)
+      return;
+    unsigned long remaining = total - elapsed;
+    if (remaining > maxRemaining)
+      maxRemaining = remaining;
+    // Round the end up: truncating made dashboards show up to 1 s too little.
+    isoLocal(epoch + (time_t)((remaining + 999) / 1000), ts, sizeof(ts));
+    doc[etKey] = ts;   // char[] is copied into the document
+    isoLocal(epoch - (time_t)(elapsed / 1000), ts, sizeof(ts));
+    doc[stKey] = ts;
+  };
 
-        time_t endTime = time(nullptr) + (time_t)(remaining / 1000);
-        struct tm ti;
-        localtime_r(&endTime, &ti);
-        char ts[30];
-        sprintf(ts, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
-                ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
-                ti.tm_hour, ti.tm_min, ti.tm_sec);
-        doc[etKeys[i]] = ts;
-      }
-    }
-  }
+  addTimer(relayTimers[0], relayDurations[0], "et1", "st1");
+  addTimer(relayTimers[1], relayDurations[1], "et2", "st2");
+  addTimer(r3Timer, r3Duration, "et3", "st3");
 
-  if (r3Duration > 0 && r3Timer > 0)
-  {
-    unsigned long elapsed = now - r3Timer;
-    unsigned long total   = r3Duration * 1000UL;
-    if (elapsed < total)
-    {
-      unsigned long remaining = total - elapsed;
-      if (remaining > maxRemaining)
-        maxRemaining = remaining;
+  // prN = seconds left on a paused timer, so every dashboard (and a reload)
+  // shows the pause, not just the tab that pressed it.
+  const char *prKeys[] = { "pr1", "pr2", "pr3" };
+  for (int i = 0; i < 3; i++)
+    if (relayPausedMs[i] > 0)
+      doc[prKeys[i]] = (relayPausedMs[i] + 999) / 1000;
 
-      time_t endTime = time(nullptr) + (time_t)(remaining / 1000);
-      struct tm ti;
-      localtime_r(&endTime, &ti);
-      char ts[30];
-      sprintf(ts, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
-              ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
-              ti.tm_hour, ti.tm_min, ti.tm_sec);
-      doc["et3"] = ts;
-    }
-  }
-
-  // Keep legacy "et" (max remaining) for backward compat
   if (maxRemaining > 0)
   {
-    time_t endTime = time(nullptr) + (time_t)(maxRemaining / 1000);
-    struct tm ti;
-    localtime_r(&endTime, &ti);
-    char ts[30];
-    sprintf(ts, "%04d-%02d-%02dT%02d:%02d:%02d+08:00",
-            ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday,
-            ti.tm_hour, ti.tm_min, ti.tm_sec);
+    isoLocal(epoch + (time_t)((maxRemaining + 999) / 1000), ts, sizeof(ts));
     doc["et"] = ts;
   }
 
-  char buf[384];
+  char buf[512];
   serializeJson(doc, buf);
   mqttClient.publish(topicRelayStatus.c_str(), buf, true);
 }
@@ -527,6 +638,9 @@ void pollPlugHttpState()
 
 void writePlugRelay(bool state)
 {
+  if (state)
+    relayPausedMs[2] = 0;   // switched on by anything: no longer paused
+
   if (plugUseHttp)
   {
     plugHttpCommand(state); // owns r3State / logging / publishRelayStatus on success

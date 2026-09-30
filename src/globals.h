@@ -160,6 +160,12 @@ extern SensorData sensors;
 extern bool          relayStates[2];
 extern unsigned long relayTimers[2];
 extern unsigned int  relayDurations[2];
+// true while R1/R2's timer was set by auto-dosing (so its expiry isn't logged
+// as a user "timer complete" event); false for manual and scheduled timers.
+extern bool          relayTimerAuto[2];
+// Time left (ms) of a paused manual timer for R1, R2, plug; 0 = not paused.
+// Any ON write to that relay clears it (writeRelay / writePlugRelay).
+extern unsigned long relayPausedMs[3];
 
 // Tasmota Plug (Relay 3)
 extern String        tasmotaPlugTopic;
