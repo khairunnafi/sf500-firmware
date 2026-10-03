@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SD journal and backfill</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · SF-500 firmware</p>
+    <h1>SD journal and backfill</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 740" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sd-journal-title sd-journal-desc">
+<title id="sd-journal-title">SD journal and backfill</title>
+<desc id="sd-journal-desc">Flowchart of offline buffering: telemetry rows go to the SD journal when a card is mounted, and the backfill tick replays them to Supabase in batches.</desc>
+<defs>
+<marker id="sd-journal-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="sd-journal-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="sd-journal-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M240,104 L300,104" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sd-journal-arrow)"/>
+<path d="M500,104 L580,104" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sd-journal-arrow)"/>
+<path d="M400,152 L400,208" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sd-journal-arrow)"/>
+<path d="M680,136 L680,300" fill="none" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#sd-journal-arrow)"/>
+<path d="M680,380 L680,440" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sd-journal-arrow)"/>
+<path d="M540,480 L440,480" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sd-journal-arrow)"/>
+<path d="M340,528 L340,576" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#sd-journal-arrow-accent)"/>
+<path d="M340,432 L340,348 A8,8 0 0 1 348,340 L540,340" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sd-journal-arrow)"/>
+<rect x="526.9" y="85" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="540" y="94" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="407" y="174" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="419" y="183" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="687" y="212" width="80.2" height="12" rx="2" fill="#2d3142"/>
+<text x="727.1" y="221" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">DRAINED LATER</text>
+<rect x="347" y="546" width="64" height="12" rx="2" fill="#2d3142"/>
+<text x="379" y="555" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">2XX OR 4XX</text>
+<rect x="408" y="321" width="64" height="12" rx="2" fill="#2d3142"/>
+<text x="440" y="330" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">5XX: RETRY</text>
+<rect x="40" y="72" width="200" height="64" rx="32" fill="#2d3142"/>
+<rect x="40" y="72" width="200" height="64" rx="32" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="140" y="94" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Telemetry row</text>
+<text x="140" y="111" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">sensor_metrics · activity_log</text>
+<text x="140" y="123" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">relay_metrics</text>
+<polygon points="400,56 500,104 400,152 300,104" fill="#2d3142"/>
+<polygon points="400,56 500,104 400,152 300,104" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="100" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">SD card</text>
+<text x="400" y="115" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">mounted?</text>
+<rect x="580" y="72" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="580" y="72" width="200" height="64" rx="6" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0" stroke-width="1"/>
+<text x="680" y="94" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Append to journal</text>
+<text x="680" y="111" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">/buffer/pending.ndjson</text>
+<text x="680" y="123" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">cap 256 MB</text>
+<rect x="320" y="208" width="160" height="64" rx="6" fill="#2d3142"/>
+<rect x="320" y="208" width="160" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="230" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Direct POST or drop</text>
+<text x="400" y="247" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">no card: POST only</text>
+<text x="400" y="259" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">if uplink is up</text>
+<rect x="540" y="300" width="280" height="80" rx="6" fill="#2d3142"/>
+<rect x="540" y="300" width="280" height="80" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="680" y="330" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Backfill tick</text>
+<text x="680" y="347" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">SD ok · rows pending · uplink probe ok</text>
+<text x="680" y="359" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">not during dose pumps · 3 s apart</text>
+<rect x="540" y="440" width="280" height="80" rx="6" fill="#2d3142"/>
+<rect x="540" y="440" width="280" height="80" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="680" y="464" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">POST batch of 8</text>
+<text x="680" y="481" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">WiFi: one reused TLS socket</text>
+<text x="680" y="493" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">4G: one request each</text>
+<text x="680" y="505" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">keeps recorded_at capture time</text>
+<polygon points="340,432 440,480 340,528 240,480" fill="#2d3142"/>
+<polygon points="340,432 440,480 340,528 240,480" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="340" y="476" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">HTTP</text>
+<text x="340" y="491" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">result?</text>
+<rect x="200" y="576" width="280" height="64" rx="6" fill="#2d3142"/>
+<rect x="200" y="576" width="280" height="64" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="340" y="598" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Advance offset</text>
+<text x="340" y="615" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">2xx done · 4xx dropped and skipped</text>
+<text x="340" y="627" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">compact at 512 KB</text>
+<line x1="40" y1="676" x2="960" y2="676" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="692" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="706" width="24" height="12" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)"/>
+<text x="72" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Input</text>
+<rect x="124.5" y="706" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5"/>
+<text x="156.5" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Step</text>
+<polygon points="204.1,712 216.1,706 228.1,712 216.1,718" fill="#393e53" stroke="#f5f5f5"/>
+<text x="236.1" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Decision</text>
+<rect x="303.3" y="706" width="24" height="12" rx="2" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0"/>
+<text x="335.3" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">SD journal</text>
+<rect x="412.3" y="706" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="444.3" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Offset commit</text>
+<line x1="536.0" y1="712" x2="564.0" y2="712" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#sd-journal-arrow)"/>
+<text x="572.0" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Asynchronous</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart dosing: calibration states</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1100px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">State machine · SF-500 firmware</p>
+    <h1>Smart dosing: calibration states</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1100 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="smart-dosing-title smart-dosing-desc">
+<title id="smart-dosing-title">Smart dosing: calibration states</title>
+<desc id="smart-dosing-desc">State machine of smart dosing calibration: uncalibrated, calibrating, calibrated with computed doses, and a calibration alarm.</desc>
+<defs>
+<marker id="smart-dosing-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="smart-dosing-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="smart-dosing-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M52,228 L100,228" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<path d="M340,212 L440,212" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<path d="M440,244 L340,244" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<path d="M680,212 L800,212" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#smart-dosing-arrow-accent)"/>
+<path d="M860,176 L860,116 A8,8 0 0 0 852,108 L228,108 A8,8 0 0 0 220,116 L220,184" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<path d="M960,176 L960,152 A8,8 0 0 1 968,144 L1012,144 A8,8 0 0 1 1020,152 L1020,176" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<path d="M560,280 L560,360" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<path d="M440,392 L228,392 A8,8 0 0 1 220,384 L220,272" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<rect x="355.3" y="193" width="69.4" height="12" rx="2" fill="#2d3142"/>
+<text x="390" y="202" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">DOSE NEEDED</text>
+<rect x="347.2" y="251" width="85.6" height="12" rx="2" fill="#2d3142"/>
+<text x="390" y="260" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO RISE, RETRY</text>
+<rect x="699.9" y="193" width="80.2" height="12" rx="2" fill="#2d3142"/>
+<text x="740" y="202" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">RISE ACCEPTED</text>
+<rect x="499.9" y="89" width="80.2" height="12" rx="2" fill="#2d3142"/>
+<text x="540" y="98" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">MISS OVER 30%</text>
+<rect x="966.1" y="125" width="47.8" height="12" rx="2" fill="#2d3142"/>
+<text x="990" y="134" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">DOSE OK</text>
+<rect x="567" y="314" width="64" height="12" rx="2" fill="#2d3142"/>
+<text x="599" y="323" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">5 FAILURES</text>
+<rect x="311.5" y="373" width="37" height="12" rx="2" fill="#2d3142"/>
+<text x="330" y="382" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">RESET</text>
+<circle cx="46" cy="228" r="6" fill="#f5f5f5"/>
+<rect x="100" y="184" width="240" height="88" rx="8" fill="#2d3142"/>
+<rect x="100" y="184" width="240" height="88" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="220" y="218" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Uncalibrated</text>
+<text x="220" y="235" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">no trusted rate yet</text>
+<text x="220" y="247" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">next dose is a calibration</text>
+<rect x="440" y="176" width="240" height="104" rx="8" fill="#2d3142"/>
+<rect x="440" y="176" width="240" height="104" rx="8" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="560" y="212" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Calibrating</text>
+<text x="560" y="229" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">dose max(60 s, dosing_time)</text>
+<text x="560" y="241" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">capped to 70% of EC headroom</text>
+<text x="560" y="253" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">then settle and measure</text>
+<rect x="800" y="176" width="240" height="104" rx="8" fill="#2d3142"/>
+<rect x="800" y="176" width="240" height="104" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="920" y="212" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Calibrated</text>
+<text x="920" y="229" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">dose = deficit ÷ ec_rate × WL factor</text>
+<text x="920" y="241" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">×0.7 if deferred · 5 to 300 s</text>
+<text x="920" y="253" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">rate and WL saved to NVS</text>
+<rect x="440" y="360" width="240" height="64" rx="8" fill="#2d3142"/>
+<rect x="440" y="360" width="240" height="64" rx="8" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="560" y="388" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">ALARM</text>
+<text x="560" y="405" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">SMART_CAL_FAILED, needs a reset</text>
+<text x="720" y="352" fill="#bfc0c0" font-size="12" font-style="italic" font-family="'Inter', system-ui, sans-serif" text-anchor="start">Accepted: rise ≥ 0.04, rate 0.0003–0.02,</text>
+<text x="720" y="370" fill="#bfc0c0" font-size="12" font-style="italic" font-family="'Inter', system-ui, sans-serif" text-anchor="start">no water added in the last 15 min.</text>
+<text x="720" y="412" fill="#bfc0c0" font-size="12" font-style="italic" font-family="'Inter', system-ui, sans-serif" text-anchor="start">Deferred when the capped dose would rise</text>
+<text x="720" y="430" fill="#bfc0c0" font-size="12" font-style="italic" font-family="'Inter', system-ui, sans-serif" text-anchor="start">under 0.04, or water was just added.</text>
+<line x1="40" y1="476" x2="1060" y2="476" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="492" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="506" width="24" height="12" rx="4" fill="#393e53" stroke="#f5f5f5"/>
+<text x="72" y="515" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">State</text>
+<rect x="124.5" y="506" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="156.5" y="515" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Active step / fault</text>
+<line x1="277.6" y1="512" x2="305.6" y2="512" stroke="#f08a59" stroke-width="1.4" marker-end="url(#smart-dosing-arrow-accent)"/>
+<text x="313.6" y="515" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Accepted</text>
+<line x1="380.8" y1="512" x2="408.8" y2="512" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-dosing-arrow)"/>
+<text x="416.8" y="515" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Transition with guard</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>
