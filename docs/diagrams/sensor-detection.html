@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sensor detection: initSensors()</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · SF-500 firmware</p>
+    <h1>Sensor detection: initSensors()</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 472" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sensor-detection-title sensor-detection-desc">
+<title id="sensor-detection-title">Sensor detection: initSensors()</title>
+<desc id="sensor-detection-desc">Flowchart of the Modbus sensor scan: EC by default ID then range, three water-level IDs with primary election, other sensors, then registration in Supabase.</desc>
+<defs>
+<marker id="sensor-detection-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="sensor-detection-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="sensor-detection-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M200,96 L260,96" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-detection-arrow)"/>
+<path d="M460,96 L540,96" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#sensor-detection-arrow-accent)"/>
+<path d="M360,144 L360,192" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-detection-arrow)"/>
+<path d="M440,220 L632,220 A8,8 0 0 0 640,212 L640,128" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-detection-arrow)"/>
+<path d="M740,96 L800,96" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-detection-arrow)"/>
+<path d="M880,128 L880,300" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-detection-arrow)"/>
+<path d="M780,332 L720,332" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-detection-arrow)"/>
+<path d="M480,332 L420,332" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-detection-arrow)"/>
+<rect x="486.9" y="77" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="500" y="86" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="367" y="162" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="379" y="171" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="40" y="72" width="160" height="48" rx="24" fill="#2d3142"/>
+<rect x="40" y="72" width="160" height="48" rx="24" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="120" y="92" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Scan trigger</text>
+<text x="120" y="109" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">boot · Admin Scan · reboot</text>
+<polygon points="360,48 460,96 360,144 260,96" fill="#2d3142"/>
+<polygon points="360,48 460,96 360,144 260,96" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="360" y="92" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">EC answers</text>
+<text x="360" y="107" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">at ID 3?</text>
+<rect x="280" y="192" width="160" height="56" rx="6" fill="#2d3142"/>
+<rect x="280" y="192" width="160" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="360" y="216" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Scan EC IDs 3–5</text>
+<text x="360" y="233" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">first hit wins</text>
+<rect x="540" y="64" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="540" y="64" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="640" y="86" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Probe water level</text>
+<text x="640" y="103" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">IDs 13–15, all three</text>
+<text x="640" y="115" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">retry gaps below top hit</text>
+<rect x="800" y="64" width="160" height="64" rx="6" fill="#2d3142"/>
+<rect x="800" y="64" width="160" height="64" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="880" y="86" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Elect tanks</text>
+<text x="880" y="103" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">lowest ID = primary</text>
+<text x="880" y="115" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">≤ 2 extras</text>
+<rect x="780" y="300" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="780" y="300" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="880" y="322" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Probe the rest</text>
+<text x="880" y="339" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">ambient 20–22 · rain 30</text>
+<text x="880" y="351" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">weather station fixed ID 35</text>
+<rect x="480" y="300" width="240" height="64" rx="6" fill="#2d3142"/>
+<rect x="480" y="300" width="240" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="600" y="328" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Log “Sensor init:” row</text>
+<text x="600" y="345" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">EC(ID=3) WL(ID=13,14) AMB RAIN MET</text>
+<rect x="180" y="292" width="240" height="80" rx="6" fill="#2d3142"/>
+<rect x="180" y="292" width="240" height="80" rx="6" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0" stroke-width="1"/>
+<text x="300" y="322" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Supabase registers</text>
+<text x="300" y="339" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">trigger → sensor_config</text>
+<text x="300" y="351" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">uploadSensorConfig · persistConfig</text>
+<line x1="40" y1="408" x2="960" y2="408" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="424" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="438" width="24" height="12" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)"/>
+<text x="72" y="447" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Trigger</text>
+<rect x="134.3" y="438" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5"/>
+<text x="166.3" y="447" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Step</text>
+<polygon points="213.9,444 225.9,438 237.9,444 225.9,450" fill="#393e53" stroke="#f5f5f5"/>
+<text x="245.9" y="447" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Decision</text>
+<rect x="313.1" y="438" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="345.1" y="447" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Dosing-critical choice</text>
+<rect x="480.90000000000003" y="438" width="24" height="12" rx="2" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0"/>
+<text x="512.9000000000001" y="447" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Cloud record</text>
+<line x1="599.7" y1="444" x2="627.7" y2="444" stroke="#f08a59" stroke-width="1.4" marker-end="url(#sensor-detection-arrow-accent)"/>
+<text x="635.7" y="447" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Primary path</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

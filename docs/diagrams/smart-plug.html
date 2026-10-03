@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart plug (relay 3): refill and fertigate</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · SF-500 firmware</p>
+    <h1>Smart plug (relay 3): refill and fertigate</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 740" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="smart-plug-title smart-plug-desc">
+<title id="smart-plug-title">Smart plug (relay 3): refill and fertigate</title>
+<desc id="smart-plug-desc">Flowchart of a smart plug start request: mode guards for refill and fertigate, the plug command, and the stop conditions.</desc>
+<defs>
+<marker id="smart-plug-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="smart-plug-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="smart-plug-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M400,96 L400,128" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<path d="M500,176 L620,176" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<path d="M400,224 L400,272" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<path d="M300,176 L148,176 A8,8 0 0 0 140,184 L140,448 A8,8 0 0 0 148,456 L240,456" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<path d="M720,224 L720,288" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<path d="M820,176 L892,176 A8,8 0 0 1 900,184 L900,448 A8,8 0 0 1 892,456 L560,456" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<path d="M500,320 L620,320" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<path d="M400,368 L400,416" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#smart-plug-arrow-accent)"/>
+<path d="M400,496 L400,544" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#smart-plug-arrow-accent)"/>
+<path d="M500,592 L580,592" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<rect x="538.8" y="157" width="42.4" height="12" rx="2" fill="#2d3142"/>
+<text x="560" y="166" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">REFILL</text>
+<rect x="407" y="242" width="58.6" height="12" rx="2" fill="#2d3142"/>
+<text x="436.3" y="251" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">FERTIGATE</text>
+<rect x="198.8" y="157" width="42.4" height="12" rx="2" fill="#2d3142"/>
+<text x="220" y="166" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">CUSTOM</text>
+<rect x="727" y="250" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="740.1" y="259" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="848" y="157" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="860" y="166" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="548" y="301" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="560" y="310" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="407" y="386" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="420.1" y="395" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="526.9" y="573" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="540" y="582" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="300" y="40" width="200" height="56" rx="28" fill="#2d3142"/>
+<rect x="300" y="40" width="200" height="56" rx="28" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="400" y="64" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Plug start request</text>
+<text x="400" y="81" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">schedule on relay 3 · dashboard</text>
+<polygon points="400,128 500,176 400,224 300,176" fill="#2d3142"/>
+<polygon points="400,128 500,176 400,224 300,176" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="179.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Plug mode?</text>
+<polygon points="720,128 820,176 720,224 620,176" fill="#2d3142"/>
+<polygon points="720,128 820,176 720,224 620,176" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="720" y="172" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">WL at 95% of</text>
+<text x="720" y="187" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">the tank?</text>
+<polygon points="400,272 500,320 400,368 300,320" fill="#2d3142"/>
+<polygon points="400,272 500,320 400,368 300,320" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="316" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">EC within 0.10</text>
+<text x="400" y="331" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">of target?</text>
+<rect x="620" y="288" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="620" y="288" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="720" y="310" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Skip and log</text>
+<text x="720" y="327" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Refill blocked or</text>
+<text x="720" y="339" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Fertigate skipped</text>
+<rect x="240" y="416" width="320" height="80" rx="6" fill="#2d3142"/>
+<rect x="240" y="416" width="320" height="80" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="400" y="446" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Plug ON</text>
+<text x="400" y="463" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">MQTT Backlog or local HTTP (plug IP set)</text>
+<text x="400" y="475" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">PulseTime auto-off survives an ESP32 reboot</text>
+<polygon points="400,544 500,592 400,640 300,592" fill="#2d3142"/>
+<polygon points="400,544 500,592 400,640 300,592" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="588" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Timer ended, or</text>
+<text x="400" y="603" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">refill WL at 95%?</text>
+<rect x="580" y="560" width="240" height="64" rx="32" fill="#2d3142"/>
+<rect x="580" y="560" width="240" height="64" rx="32" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="700" y="588" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Plug OFF</text>
+<text x="700" y="605" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">PulseTime cleared, state logged</text>
+<text x="40" y="590" fill="#bfc0c0" font-size="12" font-style="italic" font-family="'Inter', system-ui, sans-serif" text-anchor="start">Timer checked every pass,</text>
+<text x="40" y="608" fill="#bfc0c0" font-size="12" font-style="italic" font-family="'Inter', system-ui, sans-serif" text-anchor="start">refill level every second.</text>
+<line x1="40" y1="676" x2="960" y2="676" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="692" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="706" width="24" height="12" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)"/>
+<text x="72" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Start / end</text>
+<rect x="153.9" y="706" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5"/>
+<text x="185.9" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Step</text>
+<polygon points="233.5,712 245.5,706 257.5,712 245.5,718" fill="#393e53" stroke="#f5f5f5"/>
+<text x="265.5" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Decision</text>
+<rect x="332.7" y="706" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="364.7" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Plug command</text>
+<line x1="451.5" y1="712" x2="479.5" y2="712" stroke="#f08a59" stroke-width="1.4" marker-end="url(#smart-plug-arrow-accent)"/>
+<text x="487.5" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Allowed path</text>
+<line x1="574.3" y1="712" x2="602.3" y2="712" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#smart-plug-arrow)"/>
+<text x="610.3" y="715" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Flow</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

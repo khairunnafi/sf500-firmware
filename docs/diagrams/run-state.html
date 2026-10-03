@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Run state and uplink health</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">State machine · SF-500 firmware</p>
+    <h1>Run state and uplink health</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 488" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="run-state-title run-state-desc">
+<title id="run-state-title">Run state and uplink health</title>
+<desc id="run-state-desc">State machine of the run state: boot, online, offline autonomous and provisioning, with the uplink checks that move between them.</desc>
+<defs>
+<marker id="run-state-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="run-state-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="run-state-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M200,104 L400,104" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#run-state-arrow-accent)"/>
+<path d="M120,136 L120,336 A8,8 0 0 0 128,344 L400,344" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#run-state-arrow)"/>
+<path d="M480,148 L480,300" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#run-state-arrow)"/>
+<path d="M560,300 L560,148" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#run-state-arrow)"/>
+<path d="M640,80 L852,80 A8,8 0 0 1 860,88 L860,180" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#run-state-arrow)"/>
+<path d="M640,344 L852,344 A8,8 0 0 0 860,336 L860,268" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#run-state-arrow)"/>
+<path d="M760,224 L708,224 A8,8 0 0 1 700,216 L700,136 A8,8 0 0 0 692,128 L640,128" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#run-state-arrow)"/>
+<rect x="262.6" y="85" width="74.8" height="12" rx="2" fill="#2d3142"/>
+<text x="300" y="94" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">CLOUD CONFIG</text>
+<rect x="222.6" y="325" width="74.8" height="12" rx="2" fill="#2d3142"/>
+<text x="260" y="334" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">LOCAL MIRROR</text>
+<rect x="398.2" y="218" width="74.8" height="12" rx="2" fill="#2d3142"/>
+<text x="435.6" y="227" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">2 REST FAILS</text>
+<rect x="567" y="218" width="69.4" height="12" rx="2" fill="#2d3142"/>
+<text x="601.7" y="227" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">UPLINK BACK</text>
+<rect x="715.3" y="61" width="69.4" height="12" rx="2" fill="#2d3142"/>
+<text x="750" y="70" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">PORTAL OPEN</text>
+<rect x="715.3" y="325" width="69.4" height="12" rx="2" fill="#2d3142"/>
+<text x="750" y="334" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">PORTAL OPEN</text>
+<rect x="612.8" y="170" width="80.2" height="12" rx="2" fill="#2d3142"/>
+<text x="652.9" y="179" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">PORTAL CLOSED</text>
+<rect x="40" y="72" width="160" height="64" rx="8" fill="#2d3142"/>
+<rect x="40" y="72" width="160" height="64" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="120" y="100" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">BOOT</text>
+<text x="120" y="117" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">before config</text>
+<rect x="400" y="60" width="240" height="88" rx="8" fill="#2d3142"/>
+<rect x="400" y="60" width="240" height="88" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="520" y="94" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">ONLINE</text>
+<text x="520" y="111" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">cloud config, REST + MQTT live</text>
+<text x="520" y="123" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">backfill drains the journal</text>
+<rect x="400" y="300" width="240" height="88" rx="8" fill="#2d3142"/>
+<rect x="400" y="300" width="240" height="88" rx="8" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="520" y="334" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">OFFLINE AUTONOMOUS</text>
+<text x="520" y="351" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">dosing, schedules, sensors keep running</text>
+<text x="520" y="363" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">rows journaled to SD</text>
+<rect x="760" y="180" width="200" height="88" rx="8" fill="#2d3142"/>
+<rect x="760" y="180" width="200" height="88" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="860" y="214" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">PROVISIONING</text>
+<text x="860" y="231" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">AP portal open</text>
+<text x="860" y="243" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">run state resumes on close</text>
+<line x1="40" y1="424" x2="960" y2="424" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="440" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="454" width="24" height="12" rx="4" fill="#393e53" stroke="#f5f5f5"/>
+<text x="72" y="463" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Run state</text>
+<rect x="144.1" y="454" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="176.1" y="463" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Offline autonomy</text>
+<line x1="282.5" y1="460" x2="310.5" y2="460" stroke="#f08a59" stroke-width="1.4" marker-end="url(#run-state-arrow-accent)"/>
+<text x="318.5" y="463" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Normal boot</text>
+<line x1="400.4" y1="460" x2="428.4" y2="460" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#run-state-arrow)"/>
+<text x="436.4" y="463" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Transition</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

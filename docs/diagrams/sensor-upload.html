@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sensor read and data upload</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · SF-500 firmware</p>
+    <h1>Sensor read and data upload</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 584" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sensor-upload-title sensor-upload-desc">
+<title id="sensor-upload-title">Sensor read and data upload</title>
+<desc id="sensor-upload-desc">Flowchart of the 1 second sensor read with EC plausibility filtering, live MQTT publish, and the 5 minute upload to the SD journal or Supabase.</desc>
+<defs>
+<marker id="sensor-upload-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="sensor-upload-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="sensor-upload-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M240,104 L300,104" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<path d="M500,104 L580,104" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#sensor-upload-arrow-accent)"/>
+<path d="M400,152 L400,192" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<path d="M480,220 L672,220 A8,8 0 0 0 680,212 L680,136" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<path d="M780,104 L872,104 A8,8 0 0 1 880,112 L880,300" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<path d="M780,332 L680,332" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<path d="M480,332 L400,332" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<path d="M580,380 L580,420" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<rect x="526.9" y="85" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="540" y="94" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="407" y="166" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="419" y="175" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="426.9" y="313" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="440" y="322" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="587" y="394" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="599" y="403" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="40" y="72" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="40" y="72" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="140" y="94" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Read sensors</text>
+<text x="140" y="111" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">every 1 s over Modbus</text>
+<text x="140" y="123" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">EC · WL · ambient · rain · MET</text>
+<polygon points="400,56 500,104 400,152 300,104" fill="#2d3142"/>
+<polygon points="400,56 500,104 400,152 300,104" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="100" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">EC at least</text>
+<text x="400" y="115" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">0.05 mS/cm?</text>
+<rect x="580" y="72" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="580" y="72" width="200" height="64" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="680" y="94" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Update and publish</text>
+<text x="680" y="111" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">30-sample EC average</text>
+<text x="680" y="123" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">live MQTT data topic</text>
+<rect x="320" y="192" width="160" height="56" rx="6" fill="#2d3142"/>
+<rect x="320" y="192" width="160" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="216" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Keep last good EC</text>
+<text x="400" y="233" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">accept after 120 s</text>
+<rect x="780" y="300" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="780" y="300" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="880" y="322" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Upload batch</text>
+<text x="880" y="339" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">every 5 min, one row per</text>
+<text x="880" y="351" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">sensor, with capture time</text>
+<polygon points="580,284 680,332 580,380 480,332" fill="#2d3142"/>
+<polygon points="580,284 680,332 580,380 480,332" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="580" y="328" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">SD card</text>
+<text x="580" y="343" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">mounted?</text>
+<rect x="200" y="300" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="200" y="300" width="200" height="64" rx="6" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0" stroke-width="1"/>
+<text x="300" y="328" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Append to SD journal</text>
+<text x="300" y="345" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">NDJSON, backfill sends it</text>
+<rect x="480" y="420" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="480" y="420" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="580" y="442" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">POST sensor_metrics</text>
+<text x="580" y="459" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">only if uplink is up,</text>
+<text x="580" y="471" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">else the rows are dropped</text>
+<line x1="40" y1="520" x2="960" y2="520" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="536" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="550" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5"/>
+<text x="72" y="559" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Step</text>
+<polygon points="119.6,556 131.6,550 143.6,556 131.6,562" fill="#393e53" stroke="#f5f5f5"/>
+<text x="151.6" y="559" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Decision</text>
+<rect x="218.8" y="550" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="250.8" y="559" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Live data path</text>
+<rect x="347.40000000000003" y="550" width="24" height="12" rx="2" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0"/>
+<text x="379.40000000000003" y="559" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">SD journal</text>
+<line x1="456.40000000000003" y1="556" x2="484.40000000000003" y2="556" stroke="#f08a59" stroke-width="1.4" marker-end="url(#sensor-upload-arrow-accent)"/>
+<text x="492.40000000000003" y="559" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Primary path</text>
+<line x1="579.2" y1="556" x2="607.2" y2="556" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#sensor-upload-arrow)"/>
+<text x="615.2" y="559" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Flow</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>
