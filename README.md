@@ -1,6 +1,6 @@
-# sf500-ecm50a
+# SF500 Firmware
 
-This is the base code for our ecm50a, for the auto-dosing function of our modular sf500.
+ESP32-S3 firmware for the SF500 modular hydroponic auto-dosing controller.
 
 The firmware runs on an ESP32-S3 (PlatformIO, Arduino framework). It reads Modbus sensors over RS485, doses nutrients automatically, drives two pump relays and a Tasmota smart plug, and talks to the SF500 dashboard through MQTT and Supabase. It keeps working through WiFi and cellular outages when a microSD card is fitted.
 
@@ -240,6 +240,16 @@ pio test -e native           # host-side unit tests
 `src/config_secrets.h` is gitignored. Opening the serial port hard-resets the ESP32-S3, so a boot line right after you open the monitor is not a spontaneous reboot.
 
 Serial commands: `R1ON`, `R1OFF`, `R2ON`, `R2OFF`, `PLUGON`, `PLUGOFF`, `ALLON`, `ALLOFF`, `WIFIINFO`, `CELLDETECT`, `CELLTEST`, `CELLAPN`, `RAINRESET`, `SDFORMAT` and `HELP`.
+
+### Hardware
+
+| Pin | Function |
+|---|---|
+| GPIO 18 (RX) / GPIO 17 (TX) | RS485 UART1 for Modbus sensors |
+| GPIO 15 | Relay 1, dosing pump |
+| GPIO 16 | Relay 2, mixing pump |
+
+Board: `esp32-s3-devkitm-1`, 8 MB flash.
 
 ### Source map
 
