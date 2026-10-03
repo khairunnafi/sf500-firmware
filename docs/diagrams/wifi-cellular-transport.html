@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WiFi and cellular transport</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">State machine · SF-500 firmware</p>
+    <h1>WiFi and cellular transport</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 608" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="wifi-cellular-transport-title wifi-cellular-transport-desc">
+<title id="wifi-cellular-transport-title">WiFi and cellular transport</title>
+<desc id="wifi-cellular-transport-desc">State machine of the network transport: WiFi online, WiFi reconnecting, cellular fallback and the setup portal, with the timers that move between them.</desc>
+<defs>
+<marker id="wifi-cellular-transport-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="wifi-cellular-transport-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="wifi-cellular-transport-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M220,188 L220,240 A8,8 0 0 0 228,248 L380,248" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<path d="M380,280 L148,280 A8,8 0 0 1 140,272 L140,188" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<path d="M620,248 L752,248 A8,8 0 0 0 760,240 L760,188" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<path d="M880,188 L880,272 A8,8 0 0 1 872,280 L620,280" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<path d="M780,100 L780,60 A8,8 0 0 0 772,52 L188,52 A8,8 0 0 0 180,60 L180,100" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<path d="M460,308 L460,420" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<path d="M380,464 L48,464 A8,8 0 0 1 40,456 L40,152 A8,8 0 0 1 48,144 L60,144" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<path d="M620,464 L952,464 A8,8 0 0 0 960,456 L960,152 A8,8 0 0 0 952,144 L940,144" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<rect x="270.7" y="229" width="58.6" height="12" rx="2" fill="#2d3142"/>
+<text x="300" y="238" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">LINK LOST</text>
+<rect x="225.3" y="287" width="69.4" height="12" rx="2" fill="#2d3142"/>
+<text x="260" y="296" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">STABLE 15 S</text>
+<rect x="767" y="212" width="58.6" height="12" rx="2" fill="#2d3142"/>
+<text x="796.3" y="221" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">DOWN 30 S</text>
+<rect x="707.2" y="287" width="85.6" height="12" rx="2" fill="#2d3142"/>
+<text x="750" y="296" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">LINK DEAD 40 S</text>
+<rect x="442.6" y="33" width="74.8" height="12" rx="2" fill="#2d3142"/>
+<text x="480" y="42" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">WIFI UP 15 S</text>
+<rect x="372.8" y="358" width="80.2" height="12" rx="2" fill="#2d3142"/>
+<text x="412.9" y="367" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">OFFLINE 180 S</text>
+<rect x="175.3" y="445" width="69.4" height="12" rx="2" fill="#2d3142"/>
+<text x="210" y="454" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">CREDS SAVED</text>
+<rect x="749.9" y="445" width="80.2" height="12" rx="2" fill="#2d3142"/>
+<text x="790" y="454" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">4G TAKES OVER</text>
+<rect x="60" y="100" width="240" height="88" rx="8" fill="#2d3142"/>
+<rect x="60" y="100" width="240" height="88" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="180" y="134" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">WiFi online</text>
+<text x="180" y="151" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">MQTT + REST over WiFi</text>
+<text x="180" y="163" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">OTA checks allowed</text>
+<rect x="700" y="100" width="240" height="88" rx="8" fill="#2d3142"/>
+<rect x="700" y="100" width="240" height="88" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="820" y="134" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Cellular (4G)</text>
+<text x="820" y="151" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">modem + APN, REST over modem TLS</text>
+<text x="820" y="163" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">retries WiFi every 5 min</text>
+<rect x="380" y="220" width="240" height="88" rx="8" fill="#2d3142"/>
+<rect x="380" y="220" width="240" height="88" rx="8" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="500" y="254" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">WiFi reconnecting</text>
+<text x="500" y="271" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">non-blocking: kick every 20 s</text>
+<text x="500" y="283" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">radio power-cycle every 120 s</text>
+<rect x="380" y="420" width="240" height="88" rx="8" fill="#2d3142"/>
+<rect x="380" y="420" width="240" height="88" rx="8" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="500" y="454" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Setup portal (AP)</text>
+<text x="500" y="471" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">sf500-xxxxxx · sfconnect.com</text>
+<text x="500" y="483" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">no creds: opens at once</text>
+<line x1="40" y1="544" x2="960" y2="544" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="560" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="574" width="24" height="12" rx="4" fill="#393e53" stroke="#f5f5f5"/>
+<text x="72" y="583" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Transport state</text>
+<rect x="173.5" y="574" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="205.5" y="583" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Hub state</text>
+<line x1="277.6" y1="580" x2="305.6" y2="580" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#wifi-cellular-transport-arrow)"/>
+<text x="313.6" y="583" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Transition with timer</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

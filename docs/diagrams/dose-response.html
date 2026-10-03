@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dose response check</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · SF-500 firmware</p>
+    <h1>Dose response check</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 836" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dose-response-title dose-response-desc">
+<title id="dose-response-title">Dose response check</title>
+<desc id="dose-response-desc">Flowchart of the STABILISING check: skip if water was added, otherwise judge the EC rise and count ineffective doses toward an alarm.</desc>
+<defs>
+<marker id="dose-response-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="dose-response-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="dose-response-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M240,104 L240,136" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M340,184 L560,184" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M240,232 L240,280" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M340,328 L560,328" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#dose-response-arrow-accent)"/>
+<path d="M240,376 L240,424" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M240,488 L240,520" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M340,568 L560,568" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M240,616 L240,680" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M800,184 L892,184 A8,8 0 0 1 900,192 L900,712 A8,8 0 0 1 892,720 L460,720" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<path d="M800,328 L852,328 A8,8 0 0 1 860,336 L860,688 A8,8 0 0 1 852,696 L460,696" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#dose-response-arrow-accent)"/>
+<rect x="436.9" y="165" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="450" y="174" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="247" y="250" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="259" y="259" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="436.9" y="309" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="450" y="318" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="247" y="394" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="259" y="403" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="436.9" y="549" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="450" y="558" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="247" y="642" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="259" y="651" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="140" y="40" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="140" y="40" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="240" y="62" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Settle after the dose</text>
+<text x="240" y="79" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">skip 15 readings (10 mixed)</text>
+<text x="240" y="91" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">then check the average</text>
+<polygon points="240,136 340,184 240,232 140,184" fill="#2d3142"/>
+<polygon points="240,136 340,184 240,232 140,184" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="240" y="180" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Refill or WL jump</text>
+<text x="240" y="195" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">during the cycle?</text>
+<rect x="560" y="152" width="240" height="64" rx="6" fill="#2d3142"/>
+<rect x="560" y="152" width="240" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="680" y="174" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Skip the check</text>
+<text x="680" y="191" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">water dilution, not the dose</text>
+<text x="680" y="203" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">no counter change</text>
+<polygon points="240,280 340,328 240,376 140,328" fill="#2d3142"/>
+<polygon points="240,280 340,328 240,376 140,328" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="240" y="324" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">EC rise at least</text>
+<text x="240" y="339" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">0.02 mS/cm?</text>
+<rect x="560" y="296" width="240" height="64" rx="6" fill="#2d3142"/>
+<rect x="560" y="296" width="240" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="680" y="318" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Dose effective</text>
+<text x="680" y="335" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">clear both counters</text>
+<text x="680" y="347" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">accept calibration if candidate</text>
+<rect x="140" y="424" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="140" y="424" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="240" y="452" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Count ineffective</text>
+<text x="240" y="469" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">streak and total counters</text>
+<polygon points="240,520 340,568 240,616 140,568" fill="#2d3142"/>
+<polygon points="240,520 340,568 240,616 140,568" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="240" y="564" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">3 in a row, or</text>
+<text x="240" y="579" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">5 in total?</text>
+<rect x="560" y="536" width="240" height="64" rx="6" fill="#2d3142"/>
+<rect x="560" y="536" width="240" height="64" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="680" y="564" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">ALARM: no EC response</text>
+<text x="680" y="581" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">streak resets if it rose 0.02+</text>
+<rect x="140" y="680" width="320" height="56" rx="28" fill="#2d3142"/>
+<rect x="140" y="680" width="320" height="56" rx="28" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="300" y="711.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Back to SAMPLING</text>
+<line x1="40" y1="772" x2="960" y2="772" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="788" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="802" width="24" height="12" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)"/>
+<text x="72" y="811" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Start / end</text>
+<rect x="153.9" y="802" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5"/>
+<text x="185.9" y="811" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Step</text>
+<polygon points="233.5,808 245.5,802 257.5,808 245.5,814" fill="#393e53" stroke="#f5f5f5"/>
+<text x="265.5" y="811" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Decision</text>
+<rect x="332.7" y="802" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="364.7" y="811" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Alarm</text>
+<line x1="417.2" y1="808" x2="445.2" y2="808" stroke="#f08a59" stroke-width="1.4" marker-end="url(#dose-response-arrow-accent)"/>
+<text x="453.2" y="811" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Healthy path</text>
+<line x1="540.0" y1="808" x2="568.0" y2="808" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#dose-response-arrow)"/>
+<text x="576.0" y="811" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Flow</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

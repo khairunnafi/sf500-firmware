@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Main loop: what runs on every pass</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Flowchart · SF-500 firmware</p>
+    <h1>Main loop: what runs on every pass</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 784" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="main-loop-title main-loop-desc">
+<title id="main-loop-title">Main loop: what runs on every pass</title>
+<desc id="main-loop-desc">Flowchart of the firmware loop: housekeeping, network transport, config check, the always-on control plane, and the online-only cloud tasks.</desc>
+<defs>
+<marker id="main-loop-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="main-loop-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="main-loop-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<path d="M400,88 L400,116" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M400,172 L400,200" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M400,256 L400,284" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M500,332 L640,332" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#main-loop-arrow-accent)"/>
+<path d="M400,380 L400,404" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M400,452 L400,484" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M800,368 L800,524 A8,8 0 0 1 792,532 L500,532" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M400,580 L400,612" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M300,532 L240,532" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M240,648 L168,648 A8,8 0 0 1 160,640 L160,556" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<path d="M160,508 L160,72 A8,8 0 0 1 168,64 L320,64" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<rect x="556.9" y="313" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="570" y="322" fill="#f08a59" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="407" y="386" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="419" y="395" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="407" y="590" width="26.2" height="12" rx="2" fill="#2d3142"/>
+<text x="420.1" y="599" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">YES</text>
+<rect x="258" y="513" width="24" height="12" rx="2" fill="#2d3142"/>
+<text x="270" y="522" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NO</text>
+<rect x="210.7" y="45" width="58.6" height="12" rx="2" fill="#2d3142"/>
+<text x="240" y="54" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">NEXT PASS</text>
+<rect x="320" y="40" width="160" height="48" rx="24" fill="#2d3142"/>
+<rect x="320" y="40" width="160" height="48" rx="24" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="400" y="60" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Loop pass starts</text>
+<text x="400" y="77" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">no RTOS tasks</text>
+<rect x="280" y="116" width="240" height="56" rx="6" fill="#2d3142"/>
+<rect x="280" y="116" width="240" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="140" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Housekeeping</text>
+<text x="400" y="157" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">relay timers · serial cmds · SD watcher</text>
+<rect x="280" y="200" width="240" height="56" rx="6" fill="#2d3142"/>
+<rect x="280" y="200" width="240" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="224" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Network transport</text>
+<text x="400" y="241" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">WiFi ↔ 4G · AP portal · go online</text>
+<polygon points="400,284 500,332 400,380 300,332" fill="#2d3142"/>
+<polygon points="400,284 500,332 400,380 300,332" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="328" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Config</text>
+<text x="400" y="343" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">loaded?</text>
+<rect x="320" y="404" width="160" height="48" rx="6" fill="#2d3142"/>
+<rect x="320" y="404" width="160" height="48" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="424" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Retry local mirror</text>
+<text x="400" y="441" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">NVS/SD, every 30 s</text>
+<rect x="640" y="296" width="320" height="72" rx="6" fill="#2d3142"/>
+<rect x="640" y="296" width="320" height="72" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="800" y="322" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Control plane</text>
+<text x="800" y="339" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">1 s: sensors · refill cutoff · auto-dosing</text>
+<text x="800" y="351" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">schedules · 5 min upload (online or offline)</text>
+<polygon points="400,484 500,532 400,580 300,532" fill="#2d3142"/>
+<polygon points="400,484 500,532 400,580 300,532" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="528" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Uplink and</text>
+<text x="400" y="543" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">registered?</text>
+<rect x="240" y="612" width="320" height="72" rx="6" fill="#2d3142"/>
+<rect x="240" y="612" width="320" height="72" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="400" y="638" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Cloud tasks</text>
+<text x="400" y="655" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">MQTT · backfill · status 30 s · config 10 s</text>
+<text x="400" y="667" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">schedules 60 s · plug poll · OTA 6 h</text>
+<rect x="80" y="508" width="160" height="48" rx="6" fill="#2d3142"/>
+<rect x="80" y="508" width="160" height="48" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="160" y="528" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Short delay</text>
+<text x="160" y="545" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">20–500 ms, next pass</text>
+<line x1="40" y1="720" x2="960" y2="720" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="736" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="750" width="24" height="12" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)"/>
+<text x="72" y="759" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Start / end</text>
+<rect x="153.9" y="750" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5"/>
+<text x="185.9" y="759" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Step</text>
+<polygon points="233.5,756 245.5,750 257.5,756 245.5,762" fill="#393e53" stroke="#f5f5f5"/>
+<text x="265.5" y="759" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Decision</text>
+<rect x="332.7" y="750" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="364.7" y="759" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Always-on control plane</text>
+<line x1="505.4" y1="756" x2="533.4" y2="756" stroke="#f08a59" stroke-width="1.4" marker-end="url(#main-loop-arrow-accent)"/>
+<text x="541.4" y="759" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Primary path</text>
+<line x1="628.2" y1="756" x2="656.2" y2="756" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#main-loop-arrow)"/>
+<text x="664.2" y="759" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Flow</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MQTT commands: topics and what handles them</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Inter', system-ui, sans-serif;
+      --font-mono:     'Inter', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1100px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · SF-500 firmware</p>
+    <h1>MQTT commands: topics and what handles them</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1100 604" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mqtt-commands-title mqtt-commands-desc">
+<title id="mqtt-commands-title">MQTT commands: topics and what handles them</title>
+<desc id="mqtt-commands-desc">Architecture of the MQTT command path: the dashboard and the Tasmota plug publish topics, firmware handlers update relays, deferred flags and plug state.</desc>
+<defs>
+<marker id="mqtt-commands-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+<marker id="mqtt-commands-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+<marker id="mqtt-commands-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6a95d8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#2d3142"/>
+<rect x="372" y="32" width="660" height="472" rx="8" fill="#393e53" stroke="rgba(245,245,245,0.12)" stroke-width="1"/>
+<text x="384" y="48" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.14em">FIRMWARE · MQTTCALLBACK()</text>
+<path d="M200,224 L242,224 A8,8 0 0 0 250,216 L250,120 A8,8 0 0 1 258,112 L400,112" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<path d="M200,240 L400,240" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<path d="M200,256 L242,256 A8,8 0 0 1 250,264 L250,336 A8,8 0 0 0 258,344 L400,344" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<path d="M200,448 L400,448" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<path d="M640,112 L800,112" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<path d="M640,240 L800,240" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<path d="M640,344 L800,344" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<path d="M640,448 L800,448" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<rect x="287.6" y="93" width="74.8" height="12" rx="2" fill="#2d3142"/>
+<text x="325" y="102" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">RELAY_UPDATE</text>
+<rect x="273.4" y="221" width="53.2" height="12" rx="2" fill="#2d3142"/>
+<text x="300" y="230" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">WIFI_CMD</text>
+<rect x="293" y="325" width="64" height="12" rx="2" fill="#2d3142"/>
+<text x="325" y="334" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">DEVICE_CMD</text>
+<rect x="268" y="429" width="64" height="12" rx="2" fill="#2d3142"/>
+<text x="300" y="438" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">STAT/POWER</text>
+<rect x="682.6" y="93" width="74.8" height="12" rx="2" fill="#2d3142"/>
+<text x="720" y="102" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">TIMERS, GPIO</text>
+<rect x="704.2" y="221" width="31.6" height="12" rx="2" fill="#2d3142"/>
+<text x="720" y="230" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">FLAG</text>
+<rect x="704.2" y="325" width="31.6" height="12" rx="2" fill="#2d3142"/>
+<text x="720" y="334" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">FLAG</text>
+<rect x="701.5" y="429" width="37" height="12" rx="2" fill="#2d3142"/>
+<text x="720" y="438" fill="#8e98ac" font-size="8" font-family="'Inter', system-ui, sans-serif" text-anchor="middle" letter-spacing="0.06em">STATE</text>
+<rect x="40" y="200" width="160" height="80" rx="6" fill="#2d3142"/>
+<rect x="40" y="200" width="160" height="80" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="120" y="230" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Dashboard</text>
+<text x="120" y="247" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">admin panel and user app</text>
+<text x="120" y="259" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">over broker.emqx.io</text>
+<rect x="40" y="408" width="160" height="80" rx="6" fill="#2d3142"/>
+<rect x="40" y="408" width="160" height="80" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+<text x="120" y="444" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Tasmota plug</text>
+<text x="120" y="461" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">publishes its POWER state</text>
+<rect x="400" y="64" width="240" height="96" rx="6" fill="#2d3142"/>
+<rect x="400" y="64" width="240" height="96" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="520" y="96" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">relay_update</text>
+<text x="520" y="113" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">r1 r2 r3 · t seconds · pause · resume</text>
+<text x="520" y="125" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">first 5 s after boot ignored</text>
+<text x="520" y="137" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">manual ON refused while a dose runs</text>
+<rect x="400" y="208" width="240" height="64" rx="6" fill="#2d3142"/>
+<rect x="400" y="208" width="240" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="520" y="236" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">wifi_cmd</text>
+<text x="520" y="253" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">forget · portal</text>
+<rect x="400" y="312" width="240" height="64" rx="6" fill="#2d3142"/>
+<rect x="400" y="312" width="240" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="520" y="340" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">device_cmd</text>
+<text x="520" y="357" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">rescan · reset_auto_dosing</text>
+<rect x="400" y="416" width="240" height="64" rx="6" fill="#2d3142"/>
+<rect x="400" y="416" width="240" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="520" y="444" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">plug status</text>
+<text x="520" y="461" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">stat/…/POWER</text>
+<rect x="800" y="64" width="200" height="96" rx="6" fill="#2d3142"/>
+<rect x="800" y="64" width="200" height="96" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="900" y="96" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Relays and plug</text>
+<text x="900" y="113" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">timers, GPIO, relay_status</text>
+<text x="900" y="125" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">relay_metrics row</text>
+<text x="900" y="137" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">r3 blocked by plug mode guards</text>
+<rect x="800" y="200" width="200" height="176" rx="6" fill="#2d3142"/>
+<rect x="800" y="200" width="200" height="176" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1"/>
+<text x="900" y="254" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Main loop acts</text>
+<text x="900" y="271" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">after mqttClient.loop()</text>
+<text x="900" y="283" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle"></text>
+<text x="900" y="295" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">forget: clear creds, restart</text>
+<text x="900" y="307" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">portal: open the AP</text>
+<text x="900" y="319" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">rescan: only if not dosing</text>
+<text x="900" y="331" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">reset: only while in ALARM</text>
+<rect x="800" y="416" width="200" height="64" rx="6" fill="#2d3142"/>
+<rect x="800" y="416" width="200" height="64" rx="6" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0" stroke-width="1"/>
+<text x="900" y="444" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Plug state</text>
+<text x="900" y="461" fill="#bfc0c0" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">r3State, read by refill logic</text>
+<line x1="40" y1="540" x2="1060" y2="540" stroke="rgba(245,245,245,0.12)" stroke-width="0.8"/>
+<text x="40" y="556" fill="#bfc0c0" font-size="8" font-family="'Inter', system-ui, sans-serif" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="570" width="24" height="12" rx="6" fill="rgba(245,245,245,0.04)" stroke="rgba(245,245,245,0.30)"/>
+<text x="72" y="579" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">External publisher</text>
+<rect x="188.2" y="570" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5"/>
+<text x="220.2" y="579" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Handler</text>
+<rect x="282.5" y="570" width="24" height="12" rx="2" fill="rgba(240,138,89,0.12)" stroke="#f08a59"/>
+<text x="314.5" y="579" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Deferred actions</text>
+<rect x="420.9" y="570" width="24" height="12" rx="2" fill="rgba(245,245,245,0.07)" stroke="#bfc0c0"/>
+<text x="452.9" y="579" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">Shared state</text>
+<line x1="539.7" y1="576" x2="567.7" y2="576" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#mqtt-commands-arrow)"/>
+<text x="575.7" y="579" fill="#bfc0c0" font-size="8.5" font-family="'Inter', system-ui, sans-serif">MQTT topic</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>
