@@ -10,6 +10,7 @@
 #include "cellular.h" // modem.getSignalQuality() for the data payload's cellular block
 #include "sdcard.h"   // sdHealth() / sdFreeBytesCached() for the data payload's sd block
 #include "journal.h"  // journalPendingBytes()
+#include "smart_cal.h" // decideCalibration() for the response check
 
 // Extra water-level sensors that stop answering are backed off: ModbusMaster waits
 // its full 2s response timeout per dead ID, which on a 1s read cycle would starve
@@ -260,12 +261,18 @@ void saveSmartCalibration()
   wifiPrefs.end();
 }
 
+// Short calibration doses added together until their combined rise can be measured (see
+// smart_cal.h). Emptied whenever a new calibration session starts so doses from an earlier
+// one are never mixed in.
+static CalibrationPool calibrationPool;
+
 // Stops trusting the stored rate (operator toggle, or a >30% prediction miss) — in NVS
 // too, otherwise the next boot would load it back as calibrated.
 void markSmartUncalibrated()
 {
   smartCalibrated  = false;
   computedDoseTime = 0;
+  calibrationPool  = {};
   wifiPrefs.begin("smartdose", false);
   wifiPrefs.putUChar("calibrated", 0);
   wifiPrefs.end();
@@ -1036,6 +1043,7 @@ void checkAutoDosing()
       totalIneffectiveDoses = 0;
       stabiliseSkipCount = 0;
       calRetryCount = 0;
+      calibrationPool = {};
       lastAlarmReason = ALARM_REASON_NONE;
       // Reset ceiling-hold timer — ec_target or autoDosing may have changed,
       // so the new cycle gets a fresh 30-min window from scratch.
@@ -1544,39 +1552,46 @@ void checkAutoDosing()
           predicted      = ecRiseRate * doseSecs * wlNorm;
         }
 
-        // Calibration acceptance. A rise below DOSE_RESPONSE_THRESHOLD is a real failure
-        // (pump/concentrate problem) and counts toward the alarm, as before. The rejections
-        // below are only "inconclusive": the pump evidently works, the measurement just
-        // can't be trusted — so nothing is stored, the retry count isn't touched, and the
-        // next cycle calibrates again. Never makes a dose bigger.
+        // Calibration. A dose stopped early by the abort margin is never used: the stop came
+        // from a probe spike, and on 25 Nov 2026 (1078bc, 03:41) such a dose stored a rate 19x
+        // too high. Test doses capped too short to measure on their own are pooled until their
+        // combined rise is big enough, and the alarm stays for a pool that shows no rise (pump
+        // or concentrate problem). Rules and tests: smart_cal.h, test/test_smart_cal. Never
+        // makes a dose bigger.
         //
-        // P9: rate over the time the pump really ran, measured from the relay edges. The
-        // planned actualCalDuration understated the rate whenever the cal dose was aborted
-        // early (e.g. planned 14s, stopped at 9s -> rate 35% low -> every later smart dose
-        // ~1.5x too long). Planned duration is only a fallback if no edge was seen.
+        // P9: rate over the time the pump really ran, measured from the relay edges. Planned
+        // duration is only a fallback if no edge was seen.
         //
         // A deferred dose (stored-rate dose while uncalibrated, see SAMPLING) is also a
-        // calibration candidate: its on-time and rise are measured just the same, and from
-        // ~0.10 below target it aims for a ~0.07 rise, above SMART_CAL_MIN_RISE. That is how
-        // a slow tank that can never pass a capped cal dose still recalibrates — and how a
-        // stored rate that is too low (what deferral selects for) gets corrected.
+        // calibration candidate: from ~0.10 below target it aims for a ~0.07 rise, above
+        // SMART_CAL_MIN_RISE, which is how a stored rate that is too low (what deferral
+        // selects for) gets corrected. Deferred doses are not pooled.
         static unsigned int calInconclusive = 0; // consecutive rejected candidates, shown in the row
         bool deferredDose = !smartCalPhase && smartDosing && !smartCalibrated && computedDoseTime > 0;
         bool calCandidate = smartCalPhase || deferredDose;
         float planned     = smartCalPhase ? (float)actualCalDuration : (float)computedDoseTime;
         float calSecs     = lastDoseOnSecs >= 1.0f ? lastDoseOnSecs : planned;
-        float calRate     = ecRise / calSecs;
-        const char* calReject = nullptr;
-        if (calCandidate && ecRise >= DOSE_RESPONSE_THRESHOLD)
+        CalibrationDecision calDecision{CalibrationOutcome::NoResponse, 0.0f, ecRise, 0, nullptr};
+        if (calCandidate)
         {
-          if (ecRise < SMART_CAL_MIN_RISE)
-            calReject = "rise too small to calibrate";
-          else if (waterAddedSince(cycleStartMs, now))
-            calReject = "water added recently";
-          else if (calRate < SMART_RATE_MIN || calRate > SMART_RATE_MAX)
-            calReject = "rate out of range";
+          CalibrationDose calDose{};
+          calDose.preDoseEc                = preDoseEC;
+          calDose.ecAfter                  = ecAverage;
+          calDose.onSeconds                = calSecs;
+          calDose.cycleStartMs             = cycleStartMs;
+          calDose.isCalibrationDose        = smartCalPhase;
+          calDose.stoppedEarly             = lastDoseAborted;
+          calDose.waterAddedSinceDose      = waterAddedSince(cycleStartMs, now);
+          calDose.waterAddedSincePoolStart = calibrationPool.doses > 0 &&
+                                             waterAddedSince(calibrationPool.startMs, now);
+          calDecision = decideCalibration(calDose, calibrationPool);
         }
-        bool calAccepted = calCandidate && ecRise >= DOSE_RESPONSE_THRESHOLD && !calReject;
+        CalibrationOutcome calOutcome = calDecision.outcome;
+        bool calAccepted = calCandidate && (calOutcome == CalibrationOutcome::Accepted ||
+                                            calOutcome == CalibrationOutcome::AcceptedPooled);
+        bool calPooled   = calCandidate && calOutcome == CalibrationOutcome::Pooled;
+        const char* calReject = (calCandidate && calOutcome == CalibrationOutcome::Inconclusive)
+                                    ? calDecision.reason : nullptr;
         if (calReject) calInconclusive++;
         if (calAccepted) calInconclusive = 0;
 
@@ -1587,6 +1602,9 @@ void checkAutoDosing()
           if (predicted > 0.0f) result += ", pred " + String(predicted, 3);
           if (calReject)        result += String(", calibration inconclusive (") + calReject +
                                           ", #" + String(calInconclusive) + ")";
+          if (calPooled)        result += ", calibration pooled (" +
+                                          String((unsigned int)calDecision.pooledDoses) +
+                                          " doses, rise " + String(calDecision.rise, 3) + ")";
           flushPendingDoseLog(result.c_str());
         }
 
@@ -1596,11 +1614,11 @@ void checkAutoDosing()
           if (calReject)
           {
             LOGF("[Smart] Calibration inconclusive #%u: %s (rise=%.3f rate=%.5f) — keeping old rate\n",
-                 calInconclusive, calReject, ecRise, calRate);
+                 calInconclusive, calReject, ecRise, ecRise / calSecs);
           }
           else if (calAccepted)
           {
-            ecRiseRate = calRate;
+            ecRiseRate = calDecision.rate;
             if (wlSensorFound)
             {
               float wlDrop = wlBeforeCal - sensors.wl;
@@ -1612,24 +1630,28 @@ void checkAutoDosing()
             calRetryCount   = 0;
             LOGF("[Smart] Calibrated: ec_rate=%.5f wl_at_cal=%.0f\n", ecRiseRate, wlAtCal);
             char calMsg[96];
-            snprintf(calMsg, sizeof(calMsg),
-                     "Smart dosing calibrated: ec_rate=%.5f rise=%.3f mS/cm",
-                     ecRiseRate, ecRise);
+            if (calOutcome == CalibrationOutcome::AcceptedPooled)
+              snprintf(calMsg, sizeof(calMsg),
+                       "Smart dosing calibrated (pooled %u doses): ec_rate=%.5f rise=%.3f mS/cm",
+                       (unsigned int)calDecision.pooledDoses, ecRiseRate, calDecision.rise);
+            else
+              snprintf(calMsg, sizeof(calMsg),
+                       "Smart dosing calibrated: ec_rate=%.5f rise=%.3f mS/cm",
+                       ecRiseRate, ecRise);
             logDeviceActivity("dosing", calMsg);
           }
-          else if (smartCalPhase)
+          else if (calPooled)
           {
-            // P8: track calibration retries separately — high WL produces low rise, not a pump fault
-            // (a deferred dose with no rise is a production dose: counted as ineffective below)
-            calRetryCount++;
-            LOGF("[Smart] Calibration had no EC rise — retry %d/%d\n",
-                 calRetryCount, SMART_CAL_MAX_RETRIES);
-            if (calRetryCount >= SMART_CAL_MAX_RETRIES)
-            {
-              triggerAlarm("Smart calibration failed after " + String(calRetryCount) + " attempts",
-                           ALARM_REASON_SMART_CAL_FAILED);
-              return;
-            }
+            LOGF("[Smart] Calibration pooled: %u doses, rise=%.3f over %.0fs\n",
+                 (unsigned int)calDecision.pooledDoses, calDecision.rise, calibrationPool.seconds);
+          }
+          else if (calOutcome == CalibrationOutcome::Alarm)
+          {
+            // P8: calibration failures are tracked apart from production doses (a deferred
+            // dose with no rise is a production dose, counted as ineffective below)
+            triggerAlarm("Smart calibration failed after " + String((unsigned int)calDecision.pooledDoses) +
+                         " attempts", ALARM_REASON_SMART_CAL_FAILED);
+            return;
           }
           smartCalPhase = false;
         }
