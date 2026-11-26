@@ -41,6 +41,25 @@ void test_stopped_dose_rise_never_reaches_pool() {
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.19f, pool.startEc);
 }
 
+// Final review I2: a dead pump whose test doses are all stopped by probe noise must still
+// reach the alarm, so a stopped test dose that left the tank average flat is a failed attempt.
+void test_stopped_dose_without_rise_is_failed_attempt() {
+  CalibrationPool pool{};
+  CalibrationDose d = calibrationDose(1.00f, 1.005f, 10);
+  d.stoppedEarly = true;
+  CalibrationDecision r = decideCalibration(d, pool);
+  TEST_ASSERT_EQUAL(CalibrationOutcome::FailedAttempt, r.outcome);
+  TEST_ASSERT_EQUAL_STRING("dose stopped early", r.reason);
+  TEST_ASSERT_EQUAL(0, pool.doses);
+}
+
+void test_stopped_deferred_dose_is_never_a_failed_attempt() {
+  CalibrationPool pool{};
+  CalibrationDose d = deferredDose(1.00f, 1.005f, 10);
+  d.stoppedEarly = true;
+  TEST_ASSERT_EQUAL(CalibrationOutcome::Inconclusive, decideCalibration(d, pool).outcome);
+}
+
 // Final review I1(a): a deferred dose between pooled test doses ran the pump outside the
 // pool, so the pool is no longer a run of consecutive doses.
 void test_deferred_dose_empties_pool() {
@@ -164,6 +183,8 @@ int main(int, char**) {
   RUN_TEST(test_stopped_dose_is_inconclusive);
   RUN_TEST(test_stopped_dose_rise_never_reaches_pool);
   RUN_TEST(test_deferred_dose_empties_pool);
+  RUN_TEST(test_stopped_dose_without_rise_is_failed_attempt);
+  RUN_TEST(test_stopped_deferred_dose_is_never_a_failed_attempt);
   RUN_TEST(test_capped_doses_pool_to_calibration);
   RUN_TEST(test_dry_concentrate_alarms_after_five);
   RUN_TEST(test_noise_alarms_by_hard_cap);

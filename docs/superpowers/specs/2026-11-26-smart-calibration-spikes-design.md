@@ -60,6 +60,14 @@ abort margin (`lastDoseAborted`), the calibration candidate is rejected as
 `calRetryCount` unchanged, and it is not added to the pool (change 2). Its row reads
 `calibration inconclusive (dose stopped early, #n)`.
 
+Exception, added after the final code review: a stopped *test* dose whose tank-average rise
+is below `DOSE_RESPONSE_THRESHOLD` counts as a failed attempt (`calRetryCount++`, alarm at
+`SMART_CAL_MAX_RETRIES`), as in v1.3.3. Without it, a dead pump whose test doses are all
+stopped by probe noise would test-dose forever with no alarm (the anti-goal). A real spike
+dose still never calibrates. User decision: "go with your recommendation". The pool is also
+emptied by a stopped dose, a deferred dose, a stabilise timeout and a pause in dosing, so it
+only ever spans back-to-back test doses.
+
 This reverses the intent of the P9 comment (lines 1553 to 1556), which made aborted
 calibration doses usable by measuring their on-time. That comment is updated to say why.
 

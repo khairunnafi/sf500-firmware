@@ -1595,10 +1595,12 @@ void checkAutoDosing()
         bool calAccepted = calCandidate && (calOutcome == CalibrationOutcome::Accepted ||
                                             calOutcome == CalibrationOutcome::AcceptedPooled);
         bool calPooled   = calCandidate && calOutcome == CalibrationOutcome::Pooled;
+        bool calFailed   = calCandidate && calOutcome == CalibrationOutcome::FailedAttempt;
         const char* calReject = (calCandidate && calOutcome == CalibrationOutcome::Inconclusive)
                                     ? calDecision.reason : nullptr;
         if (calReject) calInconclusive++;
         if (calAccepted) calInconclusive = 0;
+        if (calFailed) calRetryCount++; // same counter and alarm as the stabilise-timeout path
 
         // Write this dose's row now, with its measured result, before any calibration or
         // alarm row this check may produce.
@@ -1610,6 +1612,8 @@ void checkAutoDosing()
           if (calPooled)        result += ", calibration pooled (" +
                                           String((unsigned int)calDecision.pooledDoses) +
                                           " doses, rise " + String(calDecision.rise, 3) + ")";
+          if (calFailed)        result += ", calibration failed (dose stopped early, no EC rise, retry " +
+                                          String(calRetryCount) + "/" + String(SMART_CAL_MAX_RETRIES) + ")";
           flushPendingDoseLog(result.c_str());
         }
 
@@ -1649,6 +1653,17 @@ void checkAutoDosing()
           {
             LOGF("[Smart] Calibration pooled: %u doses, rise=%.3f over %.0fs\n",
                  (unsigned int)calDecision.pooledDoses, calDecision.rise, calibrationPool.seconds);
+          }
+          else if (calFailed)
+          {
+            LOGF("[Smart] Stopped calibration dose had no EC rise, retry %d/%d\n",
+                 calRetryCount, SMART_CAL_MAX_RETRIES);
+            if (calRetryCount >= SMART_CAL_MAX_RETRIES)
+            {
+              triggerAlarm("Smart calibration failed after " + String(calRetryCount) + " attempts",
+                           ALARM_REASON_SMART_CAL_FAILED);
+              return;
+            }
           }
           else if (calOutcome == CalibrationOutcome::Alarm)
           {

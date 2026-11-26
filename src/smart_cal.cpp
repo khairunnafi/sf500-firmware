@@ -54,7 +54,10 @@ CalibrationDecision decideCalibration(const CalibrationDose& dose, CalibrationPo
   if (dose.stoppedEarly)
   {
     pool = {};
-    return makeDecision(CalibrationOutcome::Inconclusive, rise, 0, "dose stopped early");
+    bool failedAttempt = dose.isCalibrationDose && rise < DOSE_RESPONSE_THRESHOLD;
+    return makeDecision(failedAttempt ? CalibrationOutcome::FailedAttempt
+                                      : CalibrationOutcome::Inconclusive,
+                        rise, 0, "dose stopped early");
   }
 
   if (dose.waterAddedSinceDose)

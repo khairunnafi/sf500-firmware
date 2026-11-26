@@ -9,6 +9,7 @@ enum class CalibrationOutcome : uint8_t {
   AcceptedPooled,  // pooled doses calibrated; rate and pooledDoses set
   Pooled,          // added to the pool, waiting for more doses
   Inconclusive,    // nothing stored, nothing counted; reason says why
+  FailedAttempt,   // stopped test dose with no rise; the caller counts it toward the alarm
   NoResponse,      // deferred dose with no rise; the caller's ineffective-dose check handles it
   Alarm            // the pump is not raising EC; the caller raises ALARM_REASON_SMART_CAL_FAILED
 };
@@ -46,7 +47,8 @@ struct CalibrationDecision {
  * Decide what a finished calibration-candidate dose means, updating the pool in place.
  *
  * A dose stopped early is never used: the stop came from a probe spike, so its rise is not
- * the dose's. A test dose too short to measure on its own is pooled with the ones after it;
+ * the dose's. A stopped test dose that left the tank average flat is still a failed attempt,
+ * so a dead pump with a noisy probe reaches the alarm. A test dose too short to measure on its own is pooled with the ones after it;
  * the pool calibrates once its combined rise reaches SMART_CAL_MIN_RISE. The alarm stays for
  * a pump that is not raising EC: SMART_CAL_MAX_RETRIES pooled doses with a combined rise under
  * DOSE_RESPONSE_THRESHOLD, or 2 * SMART_CAL_MAX_RETRIES pooled doses without a calibration.
