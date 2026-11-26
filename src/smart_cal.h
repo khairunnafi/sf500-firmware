@@ -50,6 +50,7 @@ struct CalibrationDecision {
  * the pool calibrates once its combined rise reaches SMART_CAL_MIN_RISE. The alarm stays for
  * a pump that is not raising EC: SMART_CAL_MAX_RETRIES pooled doses with a combined rise under
  * DOSE_RESPONSE_THRESHOLD, or 2 * SMART_CAL_MAX_RETRIES pooled doses without a calibration.
- * Deferred doses are never pooled. Zero or negative on-time never calibrates.
+ * The pool only spans consecutive pooled doses: a stopped dose, a deferred dose or added water
+ * empties it. Zero or negative on-time never calibrates.
  */
 CalibrationDecision decideCalibration(const CalibrationDose& dose, CalibrationPool& pool);

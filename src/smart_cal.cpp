@@ -49,8 +49,13 @@ static CalibrationDecision addToPool(const CalibrationDose& dose, CalibrationPoo
 CalibrationDecision decideCalibration(const CalibrationDose& dose, CalibrationPool& pool)
 {
   float rise = dose.ecAfter - dose.preDoseEc;
+  // The pool is only valid over consecutive pooled doses: a stopped or deferred dose also ran
+  // the pump, so the pool's rise would include EC its on-time does not account for.
   if (dose.stoppedEarly)
-    return makeDecision(CalibrationOutcome::Inconclusive, rise, pool.doses, "dose stopped early");
+  {
+    pool = {};
+    return makeDecision(CalibrationOutcome::Inconclusive, rise, 0, "dose stopped early");
+  }
 
   if (dose.waterAddedSinceDose)
   {
@@ -72,10 +77,10 @@ CalibrationDecision decideCalibration(const CalibrationDose& dose, CalibrationPo
 
   if (!dose.isCalibrationDose)
   {
+    pool = {};
     if (rise >= DOSE_RESPONSE_THRESHOLD)
-      return makeDecision(CalibrationOutcome::Inconclusive, rise, pool.doses,
-                          "rise too small to calibrate");
-    return makeDecision(CalibrationOutcome::NoResponse, rise, pool.doses);
+      return makeDecision(CalibrationOutcome::Inconclusive, rise, 0, "rise too small to calibrate");
+    return makeDecision(CalibrationOutcome::NoResponse, rise, 0);
   }
 
   return addToPool(dose, pool);

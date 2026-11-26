@@ -1137,9 +1137,13 @@ void checkAutoDosing()
       if (ecReadingCount < EC_SAMPLES)
         return;
 
-      // EC is acceptable — keep monitoring
+      // EC is acceptable — keep monitoring. A calibration pool covers back-to-back doses
+      // only: while dosing pauses, the plants draw EC down, which would corrupt its rise.
       if (ecAverage >= ecMinusHys)
+      {
+        calibrationPool = {};
         return;
+      }
 
       // Don't interrupt a manually-running relay timer
       if (relayDurations[0] > 0 || relayTimers[0] > 0)
@@ -1448,6 +1452,7 @@ void checkAutoDosing()
         LOGF("[Auto] STABILISING timed out after %lus (skip %d/%d, samples %d/%d) — check EC probe\n",
              STABILISE_TIMEOUT_MS / 1000UL, stabiliseSkipCount, skipTarget,
              ecReadingCount, EC_SAMPLES);
+        calibrationPool = {}; // the pump ran but its rise was never measured
 
         bool wlJumpDuringDose = wlSensorFound &&
                                 (sensors.wl - wlAtCycleStart) >= WL_JUMP_THRESHOLD_MM;

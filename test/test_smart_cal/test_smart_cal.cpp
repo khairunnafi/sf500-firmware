@@ -24,7 +24,30 @@ void test_stopped_dose_is_inconclusive() {
   CalibrationDecision r = decideCalibration(d, pool);
   TEST_ASSERT_EQUAL(CalibrationOutcome::Inconclusive, r.outcome);
   TEST_ASSERT_EQUAL_STRING("dose stopped early", r.reason);
+  TEST_ASSERT_EQUAL(0, pool.doses);
+}
+
+// Final review C1: the stopped dose ran the pump, so a pool spanning it would count its
+// (spike-inflated) rise in a stored rate. The next dose must start a fresh pool.
+void test_stopped_dose_rise_never_reaches_pool() {
+  CalibrationPool pool{};
+  decideCalibration(calibrationDose(0.98f, 0.998f, 28), pool);
+  CalibrationDose stopped = calibrationDose(1.00f, 1.19f, 14);
+  stopped.stoppedEarly = true;
+  decideCalibration(stopped, pool);
+  CalibrationDecision r = decideCalibration(calibrationDose(1.19f, 1.205f, 28), pool);
+  TEST_ASSERT_EQUAL(CalibrationOutcome::Pooled, r.outcome);
   TEST_ASSERT_EQUAL(1, pool.doses);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.19f, pool.startEc);
+}
+
+// Final review I1(a): a deferred dose between pooled test doses ran the pump outside the
+// pool, so the pool is no longer a run of consecutive doses.
+void test_deferred_dose_empties_pool() {
+  CalibrationPool pool{};
+  decideCalibration(calibrationDose(0.98f, 0.998f, 28), pool);
+  decideCalibration(deferredDose(1.00f, 1.03f, 40), pool);
+  TEST_ASSERT_EQUAL(0, pool.doses);
 }
 
 void test_capped_doses_pool_to_calibration() {
@@ -139,6 +162,8 @@ void test_zero_seconds_never_accepts() {
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_stopped_dose_is_inconclusive);
+  RUN_TEST(test_stopped_dose_rise_never_reaches_pool);
+  RUN_TEST(test_deferred_dose_empties_pool);
   RUN_TEST(test_capped_doses_pool_to_calibration);
   RUN_TEST(test_dry_concentrate_alarms_after_five);
   RUN_TEST(test_noise_alarms_by_hard_cap);
