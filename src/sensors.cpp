@@ -11,6 +11,7 @@
 #include "sdcard.h"   // sdHealth() / sdFreeBytesCached() for the data payload's sd block
 #include "journal.h"  // journalPendingBytes()
 #include "smart_cal.h" // decideCalibration() for the response check
+#include "ec_filter.h" // filterEcReading() for the EC plausibility floor
 
 // Extra water-level sensors that stop answering are backed off: ModbusMaster waits
 // its full 2s response timeout per dead ID, which on a 1s read cycle would starve
@@ -334,7 +335,7 @@ void readSensors()
                          // this tick's actual read result instead of just "is an Ambient
                          // sensor present at all" (which stays true through a transient
                          // Ambient read failure and would silently skip MET's fallback).
-  static unsigned long ecImplausibleSinceMs = 0; // 0 = not currently in a below-floor streak
+  static EcFloorFilter ecFloorFilter;
 
   // --- EC Sensor ---
   if (ecSensorFound)
@@ -358,18 +359,15 @@ void readSensors()
       // rolling average enough to fire a real (but unwarranted) auto-dose,
       // and separately gets uploaded raw to sensor_metrics where it fires a
       // false ec_low alarm. Keep the last known-good value instead.
-      bool plausible = ecCandidate >= EC_MIN_PLAUSIBLE;
-
+      //
       // ...but don't reject forever. A genuine plain-water refill can leave
-      // real EC below the floor for as long as the tank stays diluted — if a
-      // below-floor reading is sustained past EC_IMPLAUSIBLE_CONFIRM_MS (well
-      // beyond any glitch seen in practice, well short of a real dilution's
-      // multi-minute timescale), trust it as real instead of freezing auto-
-      // dosing decisions on stale pre-event data forever.
-      if (!plausible && ecImplausibleSinceMs != 0 &&
-          (nowMs - ecImplausibleSinceMs) >= EC_IMPLAUSIBLE_CONFIRM_MS)
+      // real EC below the floor for as long as the tank stays diluted — once a
+      // below-floor reading is sustained past EC_IMPLAUSIBLE_CONFIRM_MS, every
+      // read is trusted until EC clears the floor (see ec_filter.h).
+      EcFloorVerdict verdict = filterEcReading(ecCandidate, nowMs, ecFloorFilter);
+
+      if (verdict == EcFloorVerdict::ConfirmLow)
       {
-        plausible = true;
         ecReadingCount = 0; // restart the average from this new baseline
         ecReadingIndex = 0; // instead of slowly blending in stale pre-event samples
         LOGF("[EC] Sustained low reading confirmed real after %lus — accepting %.3f mS/cm\n",
@@ -378,18 +376,15 @@ void readSensors()
                           String(ecCandidate, 3) + " mS/cm").c_str());
       }
 
-      if (plausible)
+      if (verdict != EcFloorVerdict::Reject)
       {
         sensors.ec   = ecCandidate;
         sensors.temp = r2 / 10.0f;
         success  = true;
         ecReadOk = true;
-        ecImplausibleSinceMs = 0;
       }
       else
       {
-        if (ecImplausibleSinceMs == 0) ecImplausibleSinceMs = nowMs;
-
         static unsigned long lastImplausibleLogMs = 0;
         if (nowMs - lastImplausibleLogMs >= 60000UL)
         {
